@@ -239,6 +239,32 @@
     .pf-nav { padding: 10px 6px; gap: 4px; }
     .pf-nav button { white-space: nowrap; font-size: 13px; padding: 6px 4px; }
   }
+  /* short screens (a phone on its side): keep the house beside the text so the text gets the height */
+  @media (max-height: 500px) {
+    .pf-label { font-size: 9px; padding: 4px 5px 3px; }
+    .pf { padding: 8px; align-items: center; }
+    .pf-frame { max-height: calc(100dvh - 16px); }
+    .pf-card { grid-template-columns: 190px 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+    .pf-scene { padding-top: 40px; border-right: 2px solid var(--pf-line); border-bottom: 0; max-height: none; }
+    .pf[data-mode="personal"] .pf-scene, .pf[data-mode="contact"] .pf-scene { height: auto; }
+    .pf[data-mode="about"] .pf-card { grid-template-rows: 96px minmax(0, 1fr) auto; }
+    .pf[data-mode="about"] .pf-scene { padding-top: 14px; }
+    .pf-body { padding: 18px 22px 14px; }
+    .pf-title { font-size: 26px; }
+    .pf-tagline { font-size: 15px; }
+    .pf-shots { gap: 10px; margin: 16px 0; }
+    .pf-phone { flex-basis: 84px; }
+    .pf-nav { padding: 4px 10px; }
+  }
+  /* fingers: card controls get at least a 44px target without changing how they look */
+  @media (pointer: coarse) {
+    .pf-close { width: 44px; height: 44px; top: 10px; right: 10px; }
+    .pf-nav { padding-block: 2px; }
+    .pf-nav button { min-width: 44px; min-height: 44px; }
+    .pf-dots { gap: 10px; }
+    .pf-dots button { position: relative; min-width: 0; min-height: 0; }
+    .pf-dots button::before { content: ''; position: absolute; inset: -18px -5px; }
+  }
   body.idle .pf, body.idle .pf * { cursor: auto; }
   body.idle .pf a, body.idle .pf button { cursor: pointer; }
 </style>
@@ -2682,6 +2708,18 @@ function placeLabels() {
     lb.style.left = clamp(x, lb.offsetWidth / 2 + 6, innerWidth - lb.offsetWidth / 2 - 6) + 'px';
     lb.style.top = Math.max(lb.offsetHeight + 8, y) + 'px';
   });
+  // where neighbouring buildings are too close for their labels (a short, wide screen), drop the lower one beneath the other
+  const boxes = LABELS.filter(lb => !lb.hidden).map(lb => ({ lb, x: parseFloat(lb.style.left), y: parseFloat(lb.style.top), w: lb.offsetWidth, h: lb.offsetHeight }))
+    .sort((a, b) => a.y - b.y);
+  boxes.forEach((b, i) => {
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const o of boxes.slice(0, i)) {
+        if (Math.abs(b.x - o.x) < (b.w + o.w) / 2 + 4 && b.y > o.y - o.h - 4 && b.y - b.h < o.y + 4) { b.y = o.y + b.h + 8; moved = true; }
+      }
+    }
+    b.lb.style.top = b.y + 'px';
+  });
 }
 function hoverHouse(hi) {
   if (hi === HOVER) return;
@@ -2860,8 +2898,21 @@ function closeProject() {
   view.focus?.();
 }
 pf.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeProject(); });
-$('pf-prev').addEventListener('click', () => openProject(isAbout(OPEN) ? aboutStep(OPEN, -1) : OPEN - 1));
-$('pf-next').addEventListener('click', () => openProject(isAbout(OPEN) ? aboutStep(OPEN, 1) : OPEN + 1));
+const stepCard = d => openProject(isAbout(OPEN) ? aboutStep(OPEN, d) : OPEN + d);   // next/previous card in the open card's group
+$('pf-prev').addEventListener('click', () => stepCard(-1));
+$('pf-next').addEventListener('click', () => stepCard(1));
+// touch: a quick sideways swipe on the card flips to the next or previous one; vertical swipes still scroll
+const pfCard = pf.querySelector('.pf-card');
+let swipe = null;
+pfCard.style.touchAction = 'pan-y pinch-zoom';
+pfCard.addEventListener('pointerdown', e => { swipe = e.pointerType === 'mouse' || !e.isPrimary ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+pfCard.addEventListener('pointerup', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, quick = performance.now() - swipe.t < 700;
+  swipe = null;
+  if (quick && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) stepCard(dx < 0 ? 1 : -1);
+});
+pfCard.addEventListener('pointercancel', () => { swipe = null; });
 $('pf-work').addEventListener('click', () => openProject(0));
 /* ---------- links: every card has its own address (/sharesies, /about …) ----------
    Served over http the path changes (GitHub Pages sends unknown paths to 404.html, which bounces
@@ -2962,8 +3013,8 @@ addEventListener('resize', () => setPan(PAN));
 function projectKeys(e) {
   if (OPEN < 0) return false;
   if (e.key === 'Escape') closeProject();
-  else if (e.key === 'ArrowLeft') openProject(isAbout(OPEN) ? aboutStep(OPEN, -1) : OPEN - 1);
-  else if (e.key === 'ArrowRight') openProject(isAbout(OPEN) ? aboutStep(OPEN, 1) : OPEN + 1);
+  else if (e.key === 'ArrowLeft') stepCard(-1);
+  else if (e.key === 'ArrowRight') stepCard(1);
   else if (e.key === 'Tab') {   // keep focus inside the card
     const f = [...pf.querySelectorAll('button, a[href]')].filter(el => el.offsetParent !== null);
     const i = f.indexOf(document.activeElement);
