@@ -87,9 +87,16 @@
     flex: 1; min-width: 0; display: grid; grid-template-columns: 300px 1fr; overflow: hidden;
     background: linear-gradient(180deg, var(--pf-ink2), var(--pf-ink) 60%);
     color: var(--pf-text); font: 15px/1.55 system-ui, -apple-system, sans-serif;
-    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+    clip-path: var(--pf-notch);
+  }
+  :root {   /* the card's stepped pixel corners */
+    --pf-notch: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
       100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
       8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  }
+  /* touch devices: the drop-shadow outline is redrawn every frame the card's rain moves, so use a clipped 2px border instead */
+  @media (pointer: coarse) {
+    .pf-frame { box-sizing: border-box; filter: none; padding: 2px; background: var(--pf-line); clip-path: var(--pf-notch); }
   }
   @keyframes pf-fade { from { opacity: 0; } }
   @keyframes pf-rise { from { opacity: 0; transform: translateY(28px); } }
@@ -416,6 +423,7 @@ function validateContent(projects, about, personal, contact) {
    time modulo LOOP seconds, so it repeats seamlessly forever.
    ============================================================ */
 const W = 640, H = 360, N = W * H, LOOP = 60, TAU = Math.PI * 2;
+let VX0 = 0, VX1 = W - 1;   // scene columns on screen this frame; per-pixel passes skip the rest
 const WL = 230;   // canal waterline under the far quay
 const NQ = 297;   // near quay coping
 const GF = 184;   // top of the ground floors
@@ -2023,13 +2031,12 @@ const HALO_SPR = tmpSprite(false, A => {
 const haloK = t => 0.96 + 0.04 * tn(t, 0.8, 31);
 
 // vignette
-const VIG_IDX = [], VIG_F = [];
+const VIG = new Float32Array(N);   // darkening per pixel; 1 leaves it alone
 for (let p = 0; p < N; p++) {
   const x = p % W, y = (p / W) | 0, dx = (x + 0.5) / W - 0.5, dy = (y + 0.5) / H - 0.5;
   const v = 1 - 0.42 * sstep(0.34, 0.78, Math.sqrt(dx * dx * 1.1 + dy * dy * 1.6) * 1.25);
-  if (v < 0.995) { VIG_IDX.push(p << 2); VIG_F.push(v); }
+  VIG[p] = v < 0.995 ? v : 1;
 }
-const VIGI = new Int32Array(VIG_IDX), VIGF = new Float32Array(VIG_F);
 
 /* ============================================================
    FRAME BUFFER & PERIODIC PARTICLES
@@ -2085,7 +2092,9 @@ function drawSky(t) {
   const w2 = t / LOOP, w1 = 1 - w2, nrm = 1 / Math.sqrt(w1 * w1 + w2 * w2);
   const o1 = Math.floor(CLOUD_V * t), o2 = Math.floor(CLOUD_V * (t - LOOP));
   for (let j = 0; j < SKN; j++) {
-    const x = SKX[j], y = SKY[j], row = y * CW;
+    const x = SKX[j];
+    if (x < VX0 || x > VX1) continue;
+    const y = SKY[j], row = y * CW;
     const n = ((CT[row + ((x - o1) & 1023)] - 0.5) * w1 + (CT[row + ((x - o2) & 1023)] - 0.5) * w2) * nrm + 0.5;
     let lv = Math.floor((n - CLOUD_THR[y]) * 9 + SKB[j]);
     lv = lv < 0 ? 0 : lv > 4 ? 4 : lv;
@@ -2114,7 +2123,7 @@ function drawWater(t) {
     const dy = y - WL, dep = dy / (NQ - WL), amp = 0.5 + dep * 3.4, srcBase = WL - 1 - dy * 1.12;
     const refl = 0.64 - dep * 0.22, rowPh = y * 0.93 + pA, vj = 0.4 + dep * 1.6;
     const wr = WBR[dy], wg = WBG[dy], wb = WBB[dy];
-    for (let x = 0; x < W; x++) {
+    for (let x = VX0; x <= VX1; x++) {
       const wob = SIN(x * 0.043 + pB + y * 0.21);
       let sx = x + Math.round(amp * SIN(rowPh + wob * 1.8));
       sx = sx < 0 ? 0 : sx >= W ? W - 1 : sx;
@@ -2154,7 +2163,7 @@ function drawRipples(t) {
 }
 function drawBoatReflection(t) {
   const pB = TAU * 23 * t / LOOP;
-  for (let y = BOAT.bot + 1; y < NQ; y++) for (let x = BOAT.x0 + 4; x <= BOAT.x1 - 2; x++) {
+  for (let y = BOAT.bot + 1; y < NQ; y++) for (let x = Math.max(BOAT.x0 + 4, VX0); x <= Math.min(BOAT.x1 - 2, VX1); x++) {
     const sy = BOAT.bot - (y - BOAT.bot) - 1, sx = clamp(x + Math.round(SIN(x * 0.2 + pB + y) * 1.2), 0, W - 1);
     const si = (sy * W + sx) << 2, o = (y * W + x) << 2;
     F[o] = F[o] * 0.5 + F[si] * 0.4; F[o + 1] = F[o + 1] * 0.5 + F[si + 1] * 0.4; F[o + 2] = F[o + 2] * 0.5 + F[si + 2] * 0.45;
@@ -2178,6 +2187,7 @@ function drawRain(L, t) {
     let x = h2(L.seed + i, cc) * WW + y * slope;
     x = (x % WW) - 40;
     const hx = Math.floor(x), hy = Math.floor(y);
+    if (hx < VX0 || hx - L.len > VX1) continue;   // the streak runs up and left from its head, all of it off screen
     const lm = Math.min(1, lightAtF(hx, hy) * 1.25);
     const cr = 150 + 105 * lm, cg = 172 + 42 * lm, cb = 222 - 70 * lm, A = L.alpha * (1 + lm * 0.9);
     for (let j = 0; j < L.len; j++) {
@@ -2612,7 +2622,11 @@ function render(t) {
   drawLeaves(LEAVES_NEAR, t, true, 'air');
   drawBursts(true, 'air');
   drawRain(RAIN_NEAR, t);
-  for (let j = 0, n = VIGI.length; j < n; j++) { const i = VIGI[j], v = VIGF[j]; F[i] *= v; F[i + 1] *= v; F[i + 2] *= v; }
+  for (let y = 0; y < H; y++) for (let p = y * W + VX0, e = y * W + VX1; p <= e; p++) {
+    const v = VIG[p];
+    if (v === 1) continue;
+    const i = p << 2; F[i] *= v; F[i + 1] *= v; F[i + 2] *= v;
+  }
 }
 
 /* ============================================================
@@ -2648,17 +2662,25 @@ const perf = { ms: 0, n: 0 };
 // debug handle: __diorama.freeze = 12.5 pauses on a moment, __diorama.fit(true) letterboxes
 const dbg = window.__diorama = {
   perf, LOOP, render, F, freeze: FREEZE, fit(c) { CONTAIN = !!c; resize(); },
+  get cols() { return [VX0, VX1]; },   // scene columns the last frame drew
   poke(sx, sy) { const h = hitTest(sx, sy); interact(h); return h && h.kind; },
   open: i => openProject(i), close: () => closeProject(),
 };
+const touchScreen = matchMedia('(pointer: coarse)');
+let lastDraw = -1e9;
 function frame(now) {
+  // behind an open card a phone redraws the canal at 15 fps, leaving the card itself smooth
+  if (OPEN >= 0 && touchScreen.matches && now - lastDraw < 1000 / 15) { requestAnimationFrame(frame); return; }
+  lastDraw = now;
   const fz = dbg.freeze;
   const t = fz !== null && fz !== undefined ? ((fz % LOOP) + LOOP) % LOOP : (((now - t0) / 1000 * SPEED) % LOOP + LOOP) % LOOP;
   const a = performance.now();
   NOW = now / 1000; LAST_T = t;
+  // a narrow screen shows a slice of the canal: only draw its columns, plus a margin for the water's wobble
+  VX0 = clamp(Math.floor(-DX / DW * W) - 8, 0, W - 1); VX1 = clamp(Math.ceil((view.width - DX) / DW * W) + 8, 0, W - 1);
   render(t);
   drawHouseFocus();
-  octx.putImageData(img, 0, 0);
+  octx.putImageData(img, 0, 0, VX0, 0, VX1 - VX0 + 1, H);
   vctx.drawImage(off, DX, DY, DW, DH);
   perf.ms = perf.ms * 0.95 + (performance.now() - a) * 0.05; perf.n++;
   requestAnimationFrame(frame);
@@ -2700,17 +2722,27 @@ const LABELS = HOUSE_PIX.map((hp, i) => {
   labelsEl.appendChild(lb);
   return lb;
 });
+// label sizes, read in one layout pass and kept until fonts load or the window resizes, so panning only writes positions
+let LABEL_SIZE = null;
+function measureLabels() {
+  if (labelsEl.hidden) return false;   // an open card hides the labels; measure once they are back
+  const was = LABELS.map(lb => lb.hidden);
+  LABELS.forEach(lb => { lb.hidden = false; });
+  LABEL_SIZE = LABELS.map(lb => [lb.offsetWidth, lb.offsetHeight]);
+  LABELS.forEach((lb, i) => { lb.hidden = was[i]; });
+  return true;
+}
 function placeLabels() {
-  const dpr = window.devicePixelRatio || 1;
+  if (!LABEL_SIZE && !measureLabels()) return;
+  const dpr = window.devicePixelRatio || 1, boxes = [];
   LABELS.forEach((lb, i) => {
-    const hp = HOUSE_PIX[i], x = (DX + hp.cx / W * DW) / dpr, y = (DY + (hp.top - 4) / H * DH) / dpr;
-    lb.hidden = x < -30 || x > innerWidth + 30;   // building mostly cropped off this screen
-    lb.style.left = clamp(x, lb.offsetWidth / 2 + 6, innerWidth - lb.offsetWidth / 2 - 6) + 'px';
-    lb.style.top = Math.max(lb.offsetHeight + 8, y) + 'px';
+    const hp = HOUSE_PIX[i], [w, h] = LABEL_SIZE[i], x = (DX + hp.cx / W * DW) / dpr, y = (DY + (hp.top - 4) / H * DH) / dpr;
+    const off = x < -30 || x > innerWidth + 30;   // building mostly cropped off this screen
+    if (lb.hidden !== off) lb.hidden = off;
+    if (!off) boxes.push({ lb, x: clamp(x, w / 2 + 6, innerWidth - w / 2 - 6), y: Math.max(h + 8, y), w, h });
   });
   // where neighbouring buildings are too close for their labels (a short, wide screen), drop the lower one beneath the other
-  const boxes = LABELS.filter(lb => !lb.hidden).map(lb => ({ lb, x: parseFloat(lb.style.left), y: parseFloat(lb.style.top), w: lb.offsetWidth, h: lb.offsetHeight }))
-    .sort((a, b) => a.y - b.y);
+  boxes.sort((a, b) => a.y - b.y);
   boxes.forEach((b, i) => {
     for (let moved = true; moved;) {
       moved = false;
@@ -2718,7 +2750,7 @@ function placeLabels() {
         if (Math.abs(b.x - o.x) < (b.w + o.w) / 2 + 4 && b.y > o.y - o.h - 4 && b.y - b.h < o.y + 4) { b.y = o.y + b.h + 8; moved = true; }
       }
     }
-    b.lb.style.top = b.y + 'px';
+    b.lb.style.left = b.x + 'px'; b.lb.style.top = b.y + 'px';
   });
 }
 function hoverHouse(hi) {
@@ -2893,6 +2925,7 @@ function closeProject() {
   if (OPEN < 0) return;
   OPEN = -1; HOVER = -1; syncLights();
   pf.hidden = true; labelsEl.hidden = false;
+  placeLabels();   // the card may have panned the canal, and sizes may still need measuring
   setRoute(-1);
   panArrows();
   view.focus?.();
@@ -2959,7 +2992,7 @@ function followRoute() {
 }
 addEventListener('popstate', followRoute);
 addEventListener('hashchange', () => { if (!ROUTING) { followRoute(); if (!USE_HASH) setRoute(OPEN, true); } });
-addEventListener('resize', () => { fitHouse(); placeLabels(); });
+addEventListener('resize', () => { fitHouse(); LABEL_SIZE = null; placeLabels(); });
 /* ---------- narrow screens: walk along the quay ----------
    The scene stays full height (big, crisp pixels) and a phone shows a slice of it; drag, the edge
    arrows or the arrow keys pan along the canal, and opening a card brings its building into view. */
@@ -3064,7 +3097,7 @@ addEventListener('keydown', e => {
   else if ((k === 'arrowleft' || k === 'arrowright') && canPan()) panTo(PAN + (k === 'arrowleft' ? -0.25 : 0.25), 300);
 });
 document.addEventListener('fullscreenchange', () => hint.classList.remove('show'));
-placeLabels(); document.fonts?.ready.then(placeLabels);
+placeLabels(); document.fonts?.ready.then(() => { LABEL_SIZE = null; placeLabels(); });
 if (matchMedia('(pointer: coarse)').matches || canPan()) hint.textContent = 'Swipe to walk along the canal · Tap a building to open it';
 panArrows();
 followRoute(); setRoute(OPEN, true);   // open a linked card and tidy ?p= / #slug into the clean address
