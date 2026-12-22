@@ -378,7 +378,7 @@
         <dl class="pf-meta">
           <div><dt>Role</dt><dd id="pf-role"></dd></div>
           <div><dt>Platform</dt><dd id="pf-platform"></dd></div>
-          <div class="wide"><dt>Built with</dt><dd class="pf-chips" id="pf-stack"></dd></div>
+          <div class="wide" id="pf-stack-row"><dt>Built with</dt><dd class="pf-chips" id="pf-stack"></dd></div>
         </dl>
         <div class="pf-links" id="pf-links"></div>
         <p class="pf-note" id="pf-note">Placeholder content. Edit data/projects.json.</p>
@@ -438,6 +438,7 @@ function validateContent(projects, about, personal, contact) {
     const slug = project.slug || project.title.toLowerCase().replace(/\+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)) throw new Error('projects.json: each slug must be unique, use lowercase letters, numbers and hyphens, and avoid about, personal and contact.');
     slugs.add(slug);
+    list(project.facts ?? [], 'projects', 'facts', 2);
     list(project.stack ?? [], 'projects', 'stack');
     list(project.links ?? [], 'projects', 'links', 2);
   });
@@ -2796,7 +2797,7 @@ requestAnimationFrame(frame);
 const PROJ = PORTFOLIO.map((d, i) => ({
   no: String(i + 1).padStart(2, '0'),
   kind: 'iOS App', year: '', accent: '#f0a04a',
-  tagline: '', summary: '', role: '', platform: '', stack: [], links: [],
+  tagline: '', summary: '', role: '', platform: '', facts: [], stack: [], links: [],
   ...d,
   label: d.label || d.title,
   slug: d.slug || d.title.toLowerCase().replace(/\+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
@@ -3008,6 +3009,8 @@ function openProject(hi) {
   $('pf-kind').textContent = pr.kind; $('pf-year').textContent = pr.year;
   $('pf-title').textContent = pr.title; $('pf-tagline').textContent = pr.tagline; $('pf-summary').textContent = pr.summary;
   $('pf-role').textContent = pr.role; $('pf-platform').textContent = pr.platform;
+  pf.querySelectorAll('.pf-fact').forEach(d => d.remove());
+  $('pf-stack-row').before(...pr.facts.map(([k, v]) => { const d = el('div', 'pf-fact'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
   $('pf-stack').replaceChildren(...pr.stack.map(t => Object.assign(document.createElement('span'), { textContent: t })));
   $('pf-links').replaceChildren(...pr.links.map(linkBtn));
   $('pf-note').hidden = !pr.placeholder;

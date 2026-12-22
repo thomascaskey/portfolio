@@ -30,7 +30,7 @@ Use double quotes and no comments or trailing commas. Arrays can contain as many
 
 ### Projects
 
-Each project has `title`, `label` (short house label), `slug` (URL), `kind`, `year`, `accent` (CSS color), `tagline`, `summary`, `role`, `platform`, `stack`, `links`, and `placeholder`.
+Each project has `title`, `label` (short house label), `slug` (URL), `kind`, `year`, `accent` (CSS color), `tagline`, `summary`, `role`, `platform`, `facts`, `stack`, `links`, and `placeholder`. `facts` is an optional list of `["Label", "Value"]` pairs for results, dates and awards, shown under the role and platform. Use an even number to fill both columns.
 
 There are eight houses and eight project entries. Replace the first "Coming soon" entry to feature another project, keeping its position in the array. Adding more than eight projects requires extending the canal scene in `index.html`. Set `placeholder` to `false` when its content is ready.
 

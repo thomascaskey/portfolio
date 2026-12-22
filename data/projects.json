@@ -39,9 +39,19 @@
     "year": "Alphero",
     "accent": "#f0a04a",
     "tagline": "Radio New Zealand's live stations, news and podcasts in one clean, ad-free app.",
-    "summary": "The RNZ app streams RNZ National, Concert, Pacific and Parliament live, alongside breaking news, on-demand programmes and podcasts. Listeners can bookmark, build a play queue and download episodes to listen offline, with nothing getting in the way of the content.",
+    "summary": "The RNZ app streams RNZ National, Concert and Pacific live, alongside breaking news alerts, live blogs, video, on-demand programmes and podcasts. Listeners can save favourites to My RNZ, build a play queue and download episodes to listen offline, with audio that keeps playing while they use other apps. It is free, with no ads.",
     "role": "iOS development at Alphero",
     "platform": "iPhone, iPad and Android",
+    "facts": [
+      [
+        "Client",
+        "Radio New Zealand, the ad-free public broadcaster"
+      ],
+      [
+        "Recognition",
+        "Best Awards 2018 finalist, User Experience"
+      ]
+    ],
     "stack": [
       "Swift",
       "Audio streaming",
@@ -51,11 +61,15 @@
     "links": [
       [
         "App Store",
-        "https://apps.apple.com/nz/app/radio-new-zealand/id407890305"
+        "https://apps.apple.com/nz/app/rnz/id407890305"
       ],
       [
         "About the app",
         "https://www.rnz.co.nz/listen/app"
+      ],
+      [
+        "Best Awards",
+        "https://bestawards.co.nz/user-experience-award/interactive/alphero/radio-nz-mobile/"
       ]
     ],
     "label": "RNZ",
@@ -68,9 +82,27 @@
     "year": "Alphero",
     "accent": "#ffc36a",
     "tagline": "Letting hundreds of thousands of New Zealanders manage their mobile account themselves.",
-    "summary": "2degrees wanted customers to sort out their own accounts instead of calling the contact centre. The app lets people check their balance and data, top up, buy add-ons and change plans, across many plan types and account structures, with playful illustrations and a Kiwi tone of voice. It smashed every KPI set for it, and won a Best Awards Gold, a Good Design award and a Webby Honouree.",
+    "summary": "2degrees wanted customers to sort out their own accounts instead of calling the contact centre. One native app covers personal, business and multi-account customers: they can check their balance and data, top up, buy add-ons, change plans and pay bills, with playful illustrations and a Kiwi tone of voice. It beat every KPI set for it, and in-app sales became one of 2degrees' best sales channels.",
     "role": "iOS development at Alphero",
     "platform": "iOS and Android",
+    "facts": [
+      [
+        "Reach",
+        "365,000 monthly users by February 2020"
+      ],
+      [
+        "Bills paid in the app",
+        "$10 million a month by February 2020"
+      ],
+      [
+        "How often",
+        "15 visits a month for the average customer"
+      ],
+      [
+        "Awards",
+        "Best Awards Gold, Good Design Award and Webby Honoree, all 2018"
+      ]
+    ],
     "stack": [
       "Swift",
       "Account management",
@@ -81,6 +113,14 @@
       [
         "Case study",
         "https://www.alphero.com/case-studies/2degrees-app-case-study"
+      ],
+      [
+        "Best Awards credits",
+        "https://bestawards.co.nz/value-of-design/emerging-value-new-initiative/alphero/2degrees-mobile-1/"
+      ],
+      [
+        "Good Design Award",
+        "https://good-design.org/projects/2degrees-mobile/"
       ]
     ],
     "label": "2degrees",
@@ -93,9 +133,19 @@
     "year": "Alphero",
     "accent": "#f79a3c",
     "tagline": "New Zealand's free-to-air broadcaster, live and on demand for over two million people.",
-    "summary": "TVNZ+ streams live and on-demand TV, and 1News delivers the news with layouts driven from the backend through modular, API-rendered components. Keeping more than ten third-party platforms and SDKs healthy, including Segment and Nielsen analytics and Split A/B testing, took steady proactive maintenance. The work won a Silver at the Best Awards.",
+    "summary": "TVNZ+ streams TVNZ's channels live and its shows on demand, and 1News brings breaking news, video and alerts. 1News is built from modular components driven by the backend, so editors can put together an article without a developer. Behind both apps sat video streaming, digital rights, advertising and more than ten third-party platforms and SDKs, including Brightcove, Segment and Nielsen, which took steady proactive maintenance.",
     "role": "iOS development at Alphero",
-    "platform": "iOS, Apple TV, Android and web",
+    "platform": "iOS, Apple TV, Android, Android TV, Chromecast and web",
+    "facts": [
+      [
+        "Mobile streams",
+        "More than 90 million a year by 2024"
+      ],
+      [
+        "Award",
+        "Silver at the Best Awards"
+      ]
+    ],
     "stack": [
       "Swift",
       "Video streaming",
@@ -107,6 +157,10 @@
       [
         "Case study",
         "https://www.alphero.com/case-studies/tvnz-case-study"
+      ],
+      [
+        "1News on the App Store",
+        "https://apps.apple.com/nz/app/1news/id329786380"
       ]
     ],
     "label": "TVNZ+ and 1News",
@@ -119,9 +173,19 @@
     "year": "Alphero",
     "accent": "#6fb8c8",
     "tagline": "Everyday mobile banking for The Co-operative Bank, New Zealand's customer-owned bank.",
-    "summary": "The Co-operative Bank's mobile banking app, designed and built at Alphero. Placeholder text: add what the app lets customers do, what you built on it, and the result.",
+    "summary": "The app puts everyday banking on the phone: checking balances, making payments and transfers, managing cards and tracking savings goals. Quick Access shows chosen balances and moves money between accounts without logging in. Customers can nickname their accounts, add colours and background photos, and set alerts for balances and payments.",
     "role": "iOS development at Alphero",
     "platform": "iOS and Android",
+    "facts": [
+      [
+        "Client",
+        "The Co-operative Bank, New Zealand"
+      ],
+      [
+        "Recognition",
+        "Webby Honoree 2016, Financial Services and Banking"
+      ]
+    ],
     "stack": [
       "Swift",
       "Mobile banking",
@@ -129,8 +193,16 @@
     ],
     "links": [
       [
+        "App Store",
+        "https://apps.apple.com/nz/app/id897754041"
+      ],
+      [
         "Best Awards",
         "https://bestawards.co.nz/digital/digital-products/alphero/the-co-operative-bank-mobile-banking/"
+      ],
+      [
+        "Webby Awards",
+        "https://winners.webbyawards.com/2016/apps-software/general-apps/financial-services-banking/161311/co-op-mobile-banking"
       ]
     ],
     "label": "Co-op Bank",
@@ -143,9 +215,27 @@
     "year": "2019",
     "accent": "#d6a236",
     "tagline": "New Zealand's first learn-to-drive app, built to make roads safer.",
-    "summary": "Built for NZ Transport Agency Waka Kotahi with ACC and the Ministry of Education, Drive Go guides learner drivers along a road-shaped path with city or rural routes, playful award badges and Lottie animations. Lessons were reordered to put crash-prevention skills first, and the app includes machine-learning licence scanning. It won Gold at the Best Awards and a Good Design Gold.",
+    "summary": "Built for NZ Transport Agency Waka Kotahi with ACC and the Ministry of Education, Drive Go takes learner drivers from their first lesson to the restricted licence test. It tracks practice drives with GPS, recommends what to practise next, and gives parents and coaches tips for useful feedback. Machine learning scans the driver licence. A 2022 redesign, shaped with young male drivers, added a road-shaped path, city and rural routes, and playful award badges.",
     "role": "iOS development at Alphero",
     "platform": "iOS and Android",
+    "facts": [
+      [
+        "Launched",
+        "July 2019"
+      ],
+      [
+        "Downloads",
+        "More than 100,000 on Android alone"
+      ],
+      [
+        "Road safety",
+        "Young people who use the Drive programme are 24% less likely to make a motor injury claim"
+      ],
+      [
+        "Awards",
+        "Best Awards Gold and Good Design Gold"
+      ]
+    ],
     "stack": [
       "Swift",
       "Gamification",
@@ -154,8 +244,16 @@
     ],
     "links": [
       [
+        "App Store",
+        "https://apps.apple.com/nz/app/drive-go/id1449623791"
+      ],
+      [
         "Case study",
         "https://www.alphero.com/case-studies/drive-go-app-case-study"
+      ],
+      [
+        "Good Design Award",
+        "https://good-design.org/projects/drive-go/"
       ]
     ],
     "label": "Drive Go",
@@ -168,9 +266,19 @@
     "year": "2021 to 2023",
     "accent": "#7fbfa8",
     "tagline": "Leading Sharesies from the start of its mobile journey to a scalable native platform.",
-    "summary": "I joined Sharesies at the beginning of its mobile journey and owned the iOS platform: building the team, setting the roadmap and choosing our practices. I worked closely with leadership to advocate for a considered shift towards mobile. Our principles of cohesion and simplicity shaped how the apps joined existing systems, and they were built in SwiftUI with an easy to understand, modular structure.",
+    "summary": "Sharesies lets people buy into companies and funds on the New Zealand, Australian and US exchanges, with fractional shares and no minimum investment. I joined Sharesies at the beginning of its mobile journey and owned the iOS platform: building the team, setting the roadmap and choosing our practices. I worked closely with leadership to advocate for a considered shift towards mobile. Our principles of cohesion and simplicity shaped how the apps joined existing systems, and they were built in SwiftUI with an easy to understand, modular structure.",
     "role": "Mobile Tech Lead",
     "platform": "iOS",
+    "facts": [
+      [
+        "App launched",
+        "September 2021"
+      ],
+      [
+        "Investors",
+        "500,000 on the platform by 2022"
+      ]
+    ],
     "stack": [
       "Swift",
       "SwiftUI",
@@ -179,6 +287,10 @@
       "Team building"
     ],
     "links": [
+      [
+        "App Store",
+        "https://apps.apple.com/nz/app/id1571805487"
+      ],
       [
         "Sharesies",
         "https://www.sharesies.com"
@@ -194,9 +306,27 @@
     "year": "2023 to now",
     "accent": "#d46a2e",
     "tagline": "Building new features for the Goodnotes Education team, fully in SwiftUI.",
-    "summary": "Since moving to Amsterdam I have worked fully remote in the Education team at Goodnotes, owning and building new features end to end with developers, product and designers. Goodnotes is a large, complex, cross-platform codebase that people use for long stretches of time, so continuous releases stay high quality through strong testing and QA practices. I have also helped teammates bring AI workflows into their daily work while keeping the human touch.",
+    "summary": "Goodnotes Education gives teachers a live view of every student's page, one-to-one feedback as the class works, and AI that groups similar answers to speed up marking. Since moving to Amsterdam I have worked fully remote in the Education team at Goodnotes, owning and building new features end to end with developers, product and designers. Goodnotes is a large, complex, cross-platform codebase that people use for long stretches of time, so continuous releases stay high quality through strong testing and QA practices. I have also helped teammates bring AI workflows into their daily work while keeping the human touch.",
     "role": "Lead Software Engineer",
     "platform": "iPad, iPhone and Mac",
+    "facts": [
+      [
+        "Users",
+        "More than 25 million a month"
+      ],
+      [
+        "App Store rating",
+        "4.7 from 476,000 ratings, December 2026"
+      ],
+      [
+        "Goodnotes Classroom",
+        "Launched in August 2024, part of the main app since March 2026"
+      ],
+      [
+        "For schools",
+        "Free for all K-12 schools"
+      ]
+    ],
     "stack": [
       "Swift",
       "SwiftUI",
@@ -208,6 +338,10 @@
       [
         "Goodnotes for Education",
         "https://www.goodnotes.com/education"
+      ],
+      [
+        "App Store",
+        "https://apps.apple.com/app/id1444383602"
       ]
     ],
     "label": "Goodnotes",
