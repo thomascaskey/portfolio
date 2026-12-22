@@ -109,7 +109,7 @@
   @media (max-width: 760px) { .pf-label { padding: 4px 5px 3px; } }
   @media (prefers-reduced-motion: reduce) { .pf-label { transition: none; } }
 
-  .pf { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; cursor: auto;
+  .pf { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; cursor: auto;
     padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
   .pf[hidden] { display: none; }
   .pf-scrim { position: absolute; inset: 0; background: rgba(4, 5, 12, .62); animation: pf-fade .25s steps(4) both; }
@@ -279,6 +279,7 @@
   .pf-timeline .when { font: 12px/1.2 var(--pf-pixel); letter-spacing: .06em; color: var(--pf-acc); }
   .pf-timeline b { font-weight: 600; color: #fff4dc; }
   .pf-timeline .where { color: var(--pf-muted); }
+  .pf-timeline .details { margin: 4px 0 0; color: #c2c8e4; }
   @media (max-width: 760px) {
     .pf[data-mode="about"] .pf-card { grid-template-rows: 150px minmax(0, 1fr) auto; }
     .pf[data-mode="about"] .pf-scene { max-height: none; padding-top: 24px; }
@@ -286,6 +287,19 @@
     .pf[data-mode="personal"] .pf-scene, .pf[data-mode="contact"] .pf-scene { height: 200px; }
     .pf-nav { padding: 10px 6px; gap: 4px; }
     .pf-nav button { white-space: nowrap; font-size: 13px; padding: 6px 4px; }
+  }
+  /* small phones: polaroids shrink their border and caption so the words stay on the card */
+  @media (max-width: 430px) {
+    .pf-photos { gap: 10px; }
+    .pf-photo { padding: 5px 5px 7px; }
+    .pf-photo figcaption { margin-top: 6px; font-size: 11px; hyphens: auto; overflow-wrap: break-word; }
+  }
+  /* the narrowest phones (folded, 280–359px): the card's arrows drop their names so nothing spills past the edge */
+  @media (max-width: 359px) {
+    .pf-nav .lbl, .pf:not([data-mode="project"]) .pf-nav .lbl, .pf[data-mode="about"] .pf-nav .lbl { display: none; }
+    .pf-body { padding: 18px 16px 14px; }
+    .pf-title { font-size: 24px; }
+    .pf-contact-list li { gap: 8px; }
   }
   /* short screens (a phone on its side): keep the house beside the text so the text gets the height */
   @media (max-height: 500px) {
@@ -436,9 +450,9 @@ function validateContent(projects, about, personal, contact) {
   const object = (value, file) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(file + '.json must contain an object.');
   };
-  const list = (value, file, key, width = 0) => {
-    if (!Array.isArray(value) || value.some(item => width ? !Array.isArray(item) || item.length !== width || item.some(v => typeof v !== 'string') : typeof item !== 'string')) {
-      throw new Error(file + '.json: ' + key + ' must be an array of ' + (width ? width + '-string arrays.' : 'strings.'));
+  const list = (value, file, key, width = 0, max = width) => {
+    if (!Array.isArray(value) || value.some(item => width ? !Array.isArray(item) || item.length < width || item.length > max || item.some(v => typeof v !== 'string') : typeof item !== 'string')) {
+      throw new Error(file + '.json: ' + key + ' must be an array of ' + (width ? width + (max > width ? ' to ' + max : '') + '-string arrays.' : 'strings.'));
     }
   };
   if (!Array.isArray(projects) || projects.length !== 8) throw new Error('projects.json must contain eight projects, one per canal house.');
@@ -454,7 +468,7 @@ function validateContent(projects, about, personal, contact) {
   });
   object(about, 'about'); object(personal, 'personal'); object(contact, 'contact');
   list(about.bio, 'about', 'bio'); list(about.facts, 'about', 'facts', 2);
-  list(about.skills, 'about', 'skills'); list(about.experience, 'about', 'experience', 3); list(about.links, 'about', 'links', 2);
+  list(about.skills, 'about', 'skills'); list(about.experience, 'about', 'experience', 3, 4); list(about.links, 'about', 'links', 2);
   list(personal.bio, 'personal', 'bio'); list(personal.facts, 'personal', 'facts', 2);
   list(personal.photos, 'personal', 'photos', 2); list(personal.interests, 'personal', 'interests'); list(personal.links, 'personal', 'links', 2);
   list(contact.rows, 'contact', 'rows', 3);
@@ -3244,7 +3258,7 @@ function measureLabels() {
   if (labelsEl.hidden) return false;   // an open card hides the labels; measure once they are back
   // labels grow with the scene's pixels, so they stay in proportion from a phone to a 4K screen
   const scale = DH / H / (window.devicePixelRatio || 1);
-  document.documentElement.style.setProperty('--pf-lbl', clamp(Math.round(scale * 4.4), 9, 16) + 'px');
+  document.documentElement.style.setProperty('--pf-lbl', clamp(Math.round(scale * 4.4), 9, 20) + 'px');
   const was = LABELS.map(lb => lb.hidden);
   LABELS.forEach(lb => { lb.hidden = false; });
   LABEL_SIZE = LABELS.map(lb => [lb.offsetWidth, lb.offsetHeight]);
@@ -3399,8 +3413,10 @@ function fillAbout() {
   $('pf-a-bio').replaceChildren(...a.bio.map(t => el('p', '', t)));
   $('pf-a-facts').replaceChildren(...a.facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
   $('pf-a-skills').replaceChildren(...a.skills.map(t => el('span', '', t)));
-  $('pf-a-exp').replaceChildren(...a.experience.map(([when, role, where]) => {
-    const li = el('li'); li.append(el('span', 'when', when), el('b', '', role), el('span', 'where', where)); return li;
+  $('pf-a-exp').replaceChildren(...a.experience.map(([when, role, where, details]) => {
+    const li = el('li'); li.append(el('span', 'when', when), el('b', '', role), el('span', 'where', where));
+    if (details) li.append(el('p', 'details', details));
+    return li;
   }));
   $('pf-a-links').replaceChildren(...a.links.map(linkBtn));
   $('pf-a-note').hidden = !a.placeholder;
