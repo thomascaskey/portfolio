@@ -5,6 +5,7 @@
 This is Thomas Caskey's static portfolio: an interactive pixel-art Amsterdam canal at night. It uses plain HTML, CSS, JavaScript, and JSON, with no framework, build step, or package manifest.
 
 - `index.html` contains the canvas scene, styles, content loader, card rendering, and routing.
+- `quick.html` is the plain one-page quick view for recruiters. It renders `about.json`, `contact.json` and the finished projects from the same data files, so content changes need no edits there; keep it working without the canvas scene.
 - `404.html` redirects GitHub Pages card URLs back to the entry page with a `?p=slug` parameter.
 - `data/projects.json` contains the six project cards in house order, left to right.
 - `data/about.json` contains the professional About Me content shown by the houseboat.
@@ -21,7 +22,7 @@ Use UTF-8, two-space indentation, double quotes, and valid JSON without comments
 
 The current loader requires exactly six projects, matching the six houses in `HOUSES` that are not marked `home: true`. Replace the first "Coming soon" entry when filling the unused slot. Changing the number of projects also requires updating the scene, its house mapping, and the loader's count validation.
 
-Preserve existing project slugs to keep shared links working. New slugs must be unique lowercase letters, numbers, and hyphens; `about`, `personal`, and `contact` are reserved. A project's `label` is its short house label, separate from its card `title`.
+Preserve existing project slugs to keep shared links working. New slugs must be unique lowercase letters, numbers, and hyphens; `about`, `personal`, `contact` and `quick` are reserved. A project's `label` is its short house label, separate from its card `title`.
 
 List formats:
 

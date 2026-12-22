@@ -5,6 +5,7 @@ A portfolio of my work 📱 — an interactive pixel-art Amsterdam canal at nigh
 - Six of the 8 canal houses open a project card, most with a shopfront for the app: RNZ record shop, 2degrees phone shop, TVNZ newsagent, Sharesies exchange (after the Beurs van Berlage) and the Goodnotes school past the bridge.
 - The houseboat is the professional About Me, the kiwi statue the personal one, and the clock tower has contact details.
 
+- `quick.html` is a plain one-page version for recruiters in a hurry, opened from the "In a hurry? Quick view" plaque in the top-left corner. It reads the same `data/` files, so there is nothing extra to keep up to date.
 - The canal has four seasons: autumn rain, winter with snow and Christmas lights, spring with tulips and blossom, and long summer evenings with boats on the water.
 
 ## Seasons
@@ -42,7 +43,7 @@ Each project has `title`, `label` (short house label), `slug` (URL), `kind`, `ye
 
 There are eight houses and six project entries. The two houses marked `home: true` in the `HOUSES` list in `index.html` are plain neighbours with no card. Replace the first "Coming soon" entry to feature another project, keeping its position in the array. To add another project, remove `home: true` from one of those houses, add its entry at the matching position, and update the count check in `validateContent`. Set `placeholder` to `false` when its content is ready.
 
-Keep slugs unique, using lowercase letters, numbers, and hyphens. `about`, `personal`, and `contact` are reserved. Keep an existing slug to preserve shared links. Link entries are `["Button label", "URL"]`; the first link is the primary button. A URL of `"#"` creates an inactive placeholder button.
+Keep slugs unique, using lowercase letters, numbers, and hyphens. `about`, `personal`, `contact` and `quick` are reserved. Keep an existing slug to preserve shared links. Link entries are `["Button label", "URL"]`; the first link is the primary button. A URL of `"#"` creates an inactive placeholder button.
 
 ```json
 "stack": ["Swift", "SwiftUI", "Accessibility"],
