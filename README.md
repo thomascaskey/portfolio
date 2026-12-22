@@ -2,7 +2,7 @@
 
 A portfolio of my work 📱 — an interactive pixel-art Amsterdam canal at night.
 
-- Each of the 8 canal houses opens a project card and has a shopfront for its app: RNZ record shop, 2degrees phone shop, TVNZ newsagent, Co-operative Bank, Drive Go house with a car in the garage, Sharesies exchange (after the Beurs van Berlage) and the Goodnotes school past the bridge.
+- Six of the 8 canal houses open a project card, most with a shopfront for the app: RNZ record shop, 2degrees phone shop, TVNZ newsagent, Sharesies exchange (after the Beurs van Berlage) and the Goodnotes school past the bridge.
 - The houseboat is the professional About Me, the kiwi statue the personal one, and the clock tower has contact details.
 
 - The canal has three seasons: autumn rain, winter with snow and Christmas lights, and spring with tulips and blossom.
@@ -38,9 +38,9 @@ Use double quotes and no comments or trailing commas. Arrays can contain as many
 
 ### Projects
 
-Each project has `title`, `label` (short house label), `slug` (URL), `kind`, `year`, `accent` (CSS color), `tagline`, `summary`, `role`, `platform`, `stack`, `links`, and `placeholder`.
+Each project has `title`, `label` (short house label), `slug` (URL), `kind`, `year`, `accent` (CSS color), `tagline`, `summary`, `role`, `platform`, `facts`, `stack`, `links`, and `placeholder`. `facts` is an optional list of `["Label", "Value"]` pairs for results, dates and awards, shown under the role and platform. Use an even number to fill both columns.
 
-There are eight houses and eight project entries. Replace the first "Coming soon" entry to feature another project, keeping its position in the array. Adding more than eight projects requires extending the canal scene in `index.html`. Set `placeholder` to `false` when its content is ready.
+There are eight houses and six project entries. The two houses marked `home: true` in the `HOUSES` list in `index.html` are plain neighbours with no card. Replace the first "Coming soon" entry to feature another project, keeping its position in the array. To add another project, remove `home: true` from one of those houses, add its entry at the matching position, and update the count check in `validateContent`. Set `placeholder` to `false` when its content is ready.
 
 Keep slugs unique, using lowercase letters, numbers, and hyphens. `about`, `personal`, and `contact` are reserved. Keep an existing slug to preserve shared links. Link entries are `["Button label", "URL"]`; the first link is the primary button. A URL of `"#"` creates an inactive placeholder button.
 
@@ -82,7 +82,7 @@ A `mailto:` link adds a Copy button and an Email me button. An empty link is pla
 
 ## Links
 
-Every card has its own address: `/rnz`, `/2degrees`, `/tvnz`, `/co-operative-bank`, `/drive-go`, `/sharesies`, `/goodnotes`, `/coming-soon-1`, plus `/about`, `/personal` and `/contact`. Opening a link opens that card, and opening, switching or closing cards updates the address, so the back button works. On GitHub Pages, `404.html` sends a direct visit like `/portfolio/sharesies` back to the page. Include the `data/` directory when deploying. Local servers without the GitHub Pages redirect can open cards using `/?p=sharesies` or `/#sharesies`.
+Every card has its own address: `/rnz`, `/2degrees`, `/tvnz`, `/sharesies`, `/goodnotes`, `/coming-soon-1`, plus `/about`, `/personal` and `/contact`. Opening a link opens that card, and opening, switching or closing cards updates the address, so the back button works. On GitHub Pages, `404.html` sends a direct visit like `/portfolio/sharesies` back to the page. Include the `data/` directory when deploying. Local servers without the GitHub Pages redirect can open cards using `/?p=sharesies` or `/#sharesies`.
 
 ## Sharing picture
 
