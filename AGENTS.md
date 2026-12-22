@@ -32,6 +32,7 @@ List formats:
 | `facts` | `["Label", "Value"]` |
 | `experience` | `["Date range", "Role", "Company", "Details"]` (details optional) |
 | `photos` | `["Image path or URL", "Caption"]` |
+| Project `screens` | `["Image path or URL", "Description"]` (empty keeps the placeholder phones) |
 | `links` | `["Button label", "URL"]` |
 | Contact `rows` | `["Label", "Visible text", "Link"]` |
 
