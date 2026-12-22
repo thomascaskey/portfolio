@@ -43,6 +43,8 @@ Follow the existing plain JavaScript and CSS style and keep changes focused. Avo
 
 Preserve the canvas scene's pixel-art appearance and its 640×360 drawing coordinates with crisp scaling. Keep house indexes aligned with project entries and keep the professional, personal, and contact scene objects distinct from projects.
 
+The scene has seasons (`SEASONS` in `index.html`). `buildScene(key)` clears and repaints every static layer, so anything painted or collected while building must be reset there, and drawing code should read `SEASON` rather than assume autumn. `drawWindow` calls must stay in the same order in every season, because switched windows are carried over by index. Check scene changes in all three seasons with `?season=`.
+
 Preserve keyboard navigation, dialog focus handling, close behavior, responsive canal panning, reduced-motion support, and scene shortcuts. Render JSON copy as text with `textContent` rather than inserting it as HTML.
 
 Keep JSON loading relative to the page directory so both root hosting and a GitHub Pages project subdirectory work. Preserve clean card URLs, the `404.html` redirect, `?p=slug` entry links, and browser back/forward navigation. Include `data/` when deploying; there is no generated output directory.
