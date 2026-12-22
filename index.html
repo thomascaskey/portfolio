@@ -538,14 +538,13 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ---------- seasons: what changes in the scene through the year ----------
-   levels: names for the R key's settings; density: how heavily it
-   rains or snows, against autumn; clouds: added to the cloud threshold, so higher means a clearer sky; boxes: share of
+   levels: names for the R key's settings; rain: how heavily it rains
+   or snows at each of them; clouds: added to the cloud threshold, so higher means a clearer sky; boxes: share of
    lower windows with a flower box; ramps: foliage colours, dark to light (four hues); rims: their moonlit edges */
-const DEFAULT_SEASON = 'autumn';
 const ramps = list => list.map(r => r.map(C));
 const SEASONS = {
   autumn: {
-    name: 'Autumn', levels: ['Rain', 'Heavy rain', 'Drizzle', 'Rain off'], density: 1, clouds: 0, boxes: 0.26,
+    name: 'Autumn', levels: ['Rain', 'Heavy rain', 'Drizzle', 'Rain off'], rain: [1, 1.8, 0.4, 0], clouds: 0, boxes: 0.26,
     ramps: ramps([
       ['#1c1022', '#351828', '#5e2630', '#9a3f2e', '#d46a2e', '#f79a3c'],   // orange
       ['#1a0e20', '#321426', '#561c2c', '#86282c', '#b83a2e', '#e8603a'],   // red
@@ -557,7 +556,7 @@ const SEASONS = {
     cloudTop: ['#172046', '#222a58', '#2e3668', '#3d4579'].map(C), cloudLow: ['#2e2858', '#3a3264', '#463c70', '#54487c'].map(C),
   },
   winter: {
-    name: 'Winter', levels: ['Snow', 'Heavy snow', 'Light snow', 'Snow off'], density: 1, clouds: 0.01, boxes: 0.4, snow: true,
+    name: 'Winter', levels: ['Snow', 'Heavy snow', 'Light snow', 'Snow off'], rain: [1, 1.8, 0.4, 0], clouds: 0.01, boxes: 0.4, snow: true,
     fall: ['#3a4470', '#5a689a', '#8290c0', '#aebbe2', '#dbe4fb', '#ffffff'].map(C),   // clumps shaken off the branches
     ramps: ramps([   // evergreens
       ['#0a1418', '#102226', '#183630', '#24503e', '#3c7050', '#6c9a70'],
@@ -570,7 +569,7 @@ const SEASONS = {
     cloudTop: ['#1e2850', '#2a3562', '#384474', '#4a5686'].map(C), cloudLow: ['#38426e', '#44507c', '#525e8a', '#626e9a'].map(C),
   },
   spring: {
-    name: 'Spring', levels: ['Spring shower', 'Heavy shower', 'Drizzle', 'Rain off'], density: 0.4, clouds: 0.09, boxes: 0.75, petals: true,
+    name: 'Spring', levels: ['Spring shower', 'Heavy shower', 'Drizzle', 'Rain off'], rain: [0.4, 0.72, 0.16, 0], clouds: 0.09, boxes: 0.75, petals: true,
     ramps: ramps([
       ['#20122a', '#47223f', '#7c3a5c', '#b65c80', '#e68ca8', '#ffc4d0'],   // cherry blossom
       ['#221a32', '#4a3450', '#82607c', '#ba8ea6', '#e6bccc', '#fff0f2'],   // pale blossom
@@ -581,9 +580,24 @@ const SEASONS = {
     sky: ['#070a1e', '#0b0f2a', '#121436', '#1b1b46', '#272352', '#352a5e', '#443264', '#503868'].map(C),
     cloudTop: ['#1c2048', '#2a2a5a', '#38366a', '#4a457a'].map(C), cloudLow: ['#3c2e5c', '#4a3868', '#5a4474', '#6a5080'].map(C),
   },
+  summer: {   // a long, dry evening: the sun is barely down, so walls and paving still hold some daylight
+    name: 'Summer', levels: ['Clear evening', 'Summer shower', 'Drizzle', 'Rain off'], rain: [0, 0.9, 0.3, 0], clouds: 0.1, boxes: 0.6, dry: true,
+    ramps: ramps([
+      ['#10202a', '#1c3a34', '#2c5638', '#487a3e', '#74a04a', '#b0cc66'],   // linden
+      ['#0e1c28', '#183230', '#264c36', '#3e6c3e', '#648e46', '#9cbc60'],   // deep green
+      ['#14242a', '#264234', '#3c6038', '#5e843e', '#8cac4c', '#c8d870'],   // sunlit
+      ['#0e1e26', '#1a362e', '#2a5034', '#44723a', '#6c9646', '#a6c462'],   // elm
+    ]),
+    rims: ['#5e7c60', '#54725e', '#74906a', '#5a785e'].map(C),
+    sky: ['#202c68', '#2c387a', '#4a448c', '#7c5290', '#b4627e', '#e07e64', '#f4a45e', '#fac478'].map(C),
+    cloudTop: ['#38407a', '#544a88', '#7a5894', '#a26e9a'].map(C), cloudLow: ['#a45e7e', '#c87274', '#e69070', '#f8b880'].map(C),
+    haze: C('#84567e'), water: [C('#3e2c58'), C('#1c1838')], daylight: [1.5, 1.32, 1.2, 12, 7, 9],   // gain and lift per channel
+  },
 };
 const SEASON_KEYS = Object.keys(SEASONS);
-let SEASON = SEASONS[DEFAULT_SEASON], RAMPS = SEASON.ramps, RIMS = SEASON.rims;
+const seasonOn = date => ['winter', 'spring', 'summer', 'autumn'][Math.floor((date.getMonth() + 1) % 12 / 3)];   // December starts winter, March spring
+const TODAY = seasonOn(new Date());
+let SEASON = SEASONS[TODAY], RAMPS = SEASON.ramps, RIMS = SEASON.rims;
 
 const LAMP = C('#ffb65e'), WINL = C('#ff9c48'), BULB = C('#ffc070');
 const pickHue = r => r < 0.36 ? 0 : r < 0.6 ? 1 : r < 0.85 ? 2 : 3;
@@ -917,11 +931,7 @@ function tulipBed(x0, x1, y, h, band, seed) {   // a loose clump: back row first
 }
 function planter(x, y, w, seed) {   // a timber trough of tulips on the edge of the quay
   tulipBed(x + 3, x + w - 4, y - 5, 11, 12, seed);
-  for (let j = 0; j < 7; j++) for (let i = 0; i < w; i++) {
-    const end = i < 2 || i >= w - 2;
-    px(x + i, y - 6 + j, j === 0 ? C('#7a5640') : end ? C('#3a241e') : j === 3 ? C('#36221e') : C(h2(x + i, j) < 0.1 ? '#4a2e26' : '#583a2e'));
-  }
-  for (let i = -1; i <= w; i++) blend(x + i, y + 1, C('#05060a'), 0.5);
+  trough(x, y, w);
 }
 function tulipCart(x, by) {   // a flower seller's cart: striped awning, buckets of tulips on two steps
   const wood = C('#5a3a2c'), woodD = C('#38221c'), woodL = C('#7c5640');
@@ -941,7 +951,7 @@ function tulipCart(x, by) {   // a flower seller's cart: striped awning, buckets
     px(x + i, by - 60 + j, j < 2 ? mix(c, C('#ffffff'), 0.15) : j > 5 ? mix(c, C('#1a0c1c'), 0.3) : c);
   }
 }
-function farTulips() {   // on the far side: tubs along the quay and flower boxes on the bridge rail
+function farFlowers() {   // on the far side: tubs along the quay and flower boxes on the bridge rail, for spring and summer
   use(Lfront, Mfront);
   const head = (x, y, k) => { const [d, m, l] = TULIPS[k % TULIPS.length]; px(x, y, l); px(x, y + 1, m); void d; };
   for (let x = 18; x < W; x += 32) {
@@ -965,11 +975,99 @@ function nearTulips() {
   tulipCart(82, 344);
 }
 
+// summer: what is left of the daylight on everything that does not glow by itself
+function duskLight(L, M) {
+  const [r, g, b, lr, lg, lb] = SEASON.daylight;
+  for (let p = 0; p < N; p++) {
+    const i = p << 2;
+    if (!L[i + 3] || M[p]) continue;
+    L[i] = L[i] * r + lr; L[i + 1] = L[i + 1] * g + lg; L[i + 2] = L[i + 2] * b + lb;
+  }
+}
+const inHaze = c => SEASON.haze ? mix(c, SEASON.haze, 0.35) : c;
+function sunflower(x, y, h, seed) {
+  const lean = h2(x, seed) < 0.5 ? 1 : -1, top = y - h;
+  for (let j = 0; j < h; j++) px(x, y - j, LEAF_G[j % 5 === 0 ? 3 : 2]);
+  for (const k of [0.3, 0.55]) { const ly = y - Math.round(h * k), d = k < 0.5 ? lean : -lean; for (let i = 1; i < 4; i++) { px(x + d * i, ly - (i > 1 ? 1 : 0), LEAF_G[3]); px(x + d * i, ly + 1 - (i > 2 ? 1 : 0), LEAF_G[1]); } }
+  ['..lml..', '.lmmml.', 'lmbbbmd', 'mmbkbmd', 'lmbbbmd', '.mmmdd.', '..mdd..'].forEach((row, j) => {
+    for (let i = 0; i < 7; i++) if (row[i] !== '.') px(x - 3 + i, top - 3 + j, C({ l: '#ffe070', m: '#f4b42c', d: '#c07a1c', b: '#5a3418', k: '#2e1a10' }[row[i]]));
+  });
+}
+function trough(x, y, w) {
+  for (let j = 0; j < 7; j++) for (let i = 0; i < w; i++) {
+    const end = i < 2 || i >= w - 2;
+    px(x + i, y - 6 + j, j === 0 ? C('#7a5640') : end ? C('#3a241e') : j === 3 ? C('#36221e') : C(h2(x + i, j) < 0.1 ? '#4a2e26' : '#583a2e'));
+  }
+  for (let i = -1; i <= w; i++) blend(x + i, y + 1, C('#05060a'), 0.5);
+}
+function parasolTable(x, by, col) {   // a terrace table under a parasol, a chair on each side and two glasses of rosé
+  const [d, m, l] = col.map(C), wood = C('#8a6244'), woodD = C('#4e3428'), cream = C('#b8a894'), creamD = C('#887a78');
+  for (let y = by - 44; y < by; y++) { px(x, y, C('#4a3a34')); px(x + 1, y, C('#6e5a4c')); }
+  rect(x - 4, by - 1, 10, 2, C('#2c2830'));
+  for (let j = 0; j < 9; j++) {   // canopy: alternating panels, scalloped at the hem
+    const hw = Math.round(3 + j * 2.3);
+    for (let i = -hw; i <= hw + 1; i++) {
+      const panel = Math.floor((i / hw + 1) * 3.49), striped = panel % 2;
+      if (j === 8 && (i + 40) % 5 === 0) continue;
+      px(x + i, by - 47 + j, j === 0 ? l : striped ? (i > 0 ? cream : creamD) : i > hw * 0.4 ? l : i < -hw * 0.3 ? d : m);
+    }
+  }
+  rect(x - 9, by - 14, 20, 1, wood); rect(x - 9, by - 13, 20, 1, woodD);
+  for (const s of [-6, 4]) { px(x + s, by - 16, C('#ffc0c8')); px(x + s, by - 17, C('#ff9aa8')); px(x + s, by - 15, C('#c8d0e0')); }
+  for (const s of [-1, 1]) {
+    const cx = x + (s < 0 ? -15 : 14);
+    for (let y = by - 18; y < by; y++) px(cx + s * 3, y, y < by - 8 ? wood : woodD);
+    for (let i = 0; i < 6; i++) { px(cx + 3 - i * 1, by - 9, wood); px(cx + 3 - i, by - 8, woodD); }
+    for (let y = by - 7; y < by; y++) px(cx - s * 2, y, woodD);
+    for (const y of [by - 17, by - 14]) for (let i = 1; i < 3; i++) px(cx + s * i, y, wood);
+  }
+}
+function iceCart(x, by) {   // an ice cream seller's cargo bike: a cool box with two big cones on it, under a striped awning
+  const white = C('#a69cb0'), shade = C('#6c6684'), mint = C('#3e8c7c'), mintD = C('#27605a'), dark = C('#2a1e28');
+  for (const sx of [x + 2, x + 45]) for (let y = by - 54; y < by - 26; y++) { px(sx, y, shade); px(sx + 1, y, white); }
+  for (let y = by - 28; y < by - 6; y++) for (let i = 0; i < 48; i++) px(x + i, y, y === by - 28 ? white : y > by - 12 ? (y === by - 12 ? white : mintD) : i < 2 ? shade : y === by - 27 ? shade : i > 45 ? white : mix(white, shade, 0.25));
+  for (let i = -1; i < 49; i++) { px(x + i, by - 29, white); px(x + i, by - 12, mint); }
+  const cone = (cx, cy, a, b) => {
+    for (let j = 0; j < 7; j++) for (let i = -3 + (j >> 1); i <= 3 - (j >> 1); i++) px(cx + i, cy + j, C((i + j) % 2 ? '#c88a48' : '#e4b060'));
+    for (let dy = -4; dy <= 0; dy++) for (let dx = -4; dx <= 4; dx++) if (Math.hypot(dx, dy * 1.05) < 4.2) px(cx + dx, cy + dy, C(dx > 0 ? b : a));
+    for (let dy = -3; dy <= 0; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) < 3) px(cx + dx, cy - 4 + dy, C(dx > 0 ? '#fff4e0' : '#e8d4c0'));
+  };
+  cone(x + 11, by - 21, '#d8607c', '#ff94a8'); cone(x + 36, by - 21, '#5aa88a', '#90dcb8');
+  sign('ICE', x + 24, by - 22, C('#d04a68'), 0);
+  for (const [k, c] of [['#ff94a8', 6], ['#fff0c8', 13], ['#a8744c', 20], ['#90dcb8', 27], ['#c8a0e8', 34], ['#ffc870', 41]]) for (let dx = -3; dx <= 2; dx++) for (let dy = -3; dy <= 0; dy++) if (Math.hypot(dx + 0.5, dy) < 3.2) px(x + c + dx, by - 30 + dy, mix(C(k), dark, dx < -1 ? 0.45 : 0.28));
+  for (const wx of [x + 8, x + 40]) for (let a = 0; a < 44; a++) { const an = a / 44 * TAU; px(wx + Math.cos(an) * 6, by - 5 + Math.sin(an) * 6, C('#14121a')); px(wx + Math.cos(an) * 5, by - 5 + Math.sin(an) * 5, C('#5a5a70')); if (a % 11 === 0) line(wx, by - 5, wx + Math.cos(an) * 4, by - 5 + Math.sin(an) * 4, C('#5a5a70')); }
+  for (let j = 0; j < 9; j++) for (let i = -3 - (j >> 2); i < 51 + (j >> 2); i++) {
+    if (j === 8 && (i + 6) % 5 === 0) continue;
+    const c = Math.floor((i + 6) / 5) % 2 ? white : mint;
+    px(x + i, by - 62 + j, j < 2 ? mix(c, C('#ffffff'), 0.2) : j > 5 ? mix(c, dark, 0.3) : c);
+  }
+}
+function summerQuay() {
+  use(Lnear, Mnear);
+  parasolTable(236, 322, ['#6a2028', '#a83430', '#cc5a48']);
+  parasolTable(300, 325, ['#1c465a', '#2e7088', '#4e98a8']);
+  parasolTable(366, 322, ['#805018', '#b87c28', '#d8a448']);
+  for (const [x, w] of [[500, 40], [554, 40]]) {
+    const R = rng(x);
+    for (let i = 5; i < w - 3; i += 7) sunflower(x + i, 302, 13 + Math.floor(R() * 7), x);
+    trough(x, 307, w);
+  }
+  iceCart(84, 344);
+}
+function festoon() {   // warm bulbs on a wire from the elm to the lamp, and on past the far one
+  use(Lnear, Mnear);
+  for (const [x0, y0, x1, y1, sag] of [[44, 214, 174, 232, 17], [610, 232, 660, 226, 8]]) {
+    const pts = Array.from({ length: 25 }, (_, i) => { const u = i / 24; return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)]; });
+    for (let i = 1; i < pts.length; i++) line(...pts[i - 1], ...pts[i], C('#1c1822'));
+    stringLights(pts.map(([x, y]) => [x, y + 1]), 9, inWarm, 'near', Anear, 6);
+  }
+}
+
 /* ---------- distant skyline, Westertoren, side canal ---------- */
 function drawSkyline() {
   use(Lback, Mback);
   const R = rng(9);
-  const cols = ['#141a38', '#171d3e', '#131836'].map(C);
+  const cols = ['#141a38', '#171d3e', '#131836'].map(C).map(inHaze);
   const wins = ['#5a4038', '#7a5238', '#3a3048'].map(C);
   let x = -10;
   while (x < W) {
@@ -988,7 +1086,7 @@ function drawSkyline() {
 }
 function drawTower() {   // a wide brick clock tower with a slate roof (the contact card)
   use(Lback, Mback);
-  const TX = 512, haze = C('#2a2d5a');
+  const TX = 512, haze = SEASON.haze || C('#2a2d5a');
   const hz = (h, k = 0.3) => mix(C(h), haze, k);
   const brick = hz('#4a2f3a'), brickL = hz('#6c4642'), brickD = hz('#2e1f2e');
   const stone = hz('#5c5570'), stoneL = hz('#7c7288'), stoneD = hz('#3a3550');
@@ -1043,7 +1141,7 @@ function drawTower() {   // a wide brick clock tower with a slate roof (the cont
 function drawSideCanal() {
   use(Lback, Mback);
   const R = rng(31);
-  const cols = ['#1b2043', '#1e2448', '#191e3e', '#20264a'].map(C);
+  const cols = ['#1b2043', '#1e2448', '#191e3e', '#20264a'].map(C).map(inHaze);
   const wins = ['#8a5a3a', '#a8703f', '#6a4636'].map(C), dark = C('#12162e');
   let x = 460;
   const ws = [17, 20, 15, 22, 18, 16];
@@ -1433,7 +1531,7 @@ function groundFloor(h, hi) {
   }
 }
 
-const FONT = { C: ['###', '#..', '#..', '#..', '###'], A: ['.#.', '#.#', '###', '#.#', '#.#'], F: ['###', '#..', '##.', '#..', '#..'], E: ['###', '#..', '##.', '#..', '###'],
+const FONT = { I: ['###', '.#.', '.#.', '.#.', '###'], C: ['###', '#..', '#..', '#..', '###'], A: ['.#.', '#.#', '###', '#.#', '#.#'], F: ['###', '#..', '##.', '#..', '#..'], E: ['###', '#..', '##.', '#..', '###'],
   B: ['##.', '#.#', '##.', '#.#', '##.'], O: ['###', '#.#', '#.#', '#.#', '###'], K: ['#.#', '#.#', '##.', '#.#', '#.#'], S: ['###', '#..', '###', '..#', '###'], N: ['#.#', '###', '###', '#.#', '#.#'],
   R: ['##.', '#.#', '##.', '#.#', '#.#'], D: ['##.', '#.#', '#.#', '#.#', '##.'], P: ['##.', '#.#', '##.', '#..', '#..'], H: ['#.#', '#.#', '###', '#.#', '#.#'],
   L: ['#..', '#..', '#..', '#..', '###'], G: ['.##', '#..', '#.#', '#.#', '.##'], U: ['#.#', '#.#', '#.#', '#.#', '###'], W: ['#.#', '#.#', '#.#', '###', '#.#'] };
@@ -1632,6 +1730,7 @@ function drawFarStreet() {
     }
     return;
   }
+  if (SEASON.dry) return;
   // wet reflections of the lamps on the far street
   for (const lx of FAR_LAMPS) for (let y = 215; y <= 221; y++) {
     if (y % 2) px(lx, y, C('#a0703e'), 1);
@@ -2005,6 +2104,15 @@ function drawKiwi(kx, gy) {
     for (let i = -8; i <= 8; i++) for (let j = 0; j < 3; j++) px(kx - 15 + i, PT - 33 + j + Math.round(i * i / 40), SNOW[j === 2 ? 1 : h2(i, j) < 0.3 ? 2 : 3]);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dy) < 2.6) px(kx + 4 + dx, PT - 35 + dy, SNOW[dx + dy > 1 ? 1 : dy < 0 ? 3 : 2]);
   }
+  if (SEASON.dry) {   // sunglasses
+    const ex = kx - 24, ey = PT - 30, fr = C('#0a070c');
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 11; i++) {
+      if (j > 4 && (i < j - 4 || i > 14 - j) || j === 6 && (i < 3 || i > 7)) continue;   // rounded toward the beak
+      const glint = i + j === 6 || i + j === 7;
+      px(ex + i, ey + j, j < 1 || i === 0 || i === 10 || j === 6 ? fr : glint && j < 4 ? C('#a8644a') : j < 4 ? C('#150c18') : C('#2a1428'));
+    }
+    line(ex + 11, ey + 1, ex + 18, ey + 1, fr); line(ex + 11, ey, ex + 18, ey, fr);
+  }
   KIWI_DRAW = false;
   // a soft uplight on the statue so it reads at night
   glow(Anear, kx + 1, PT - 4, 34, 30, LAMP, 0.2, { bands: 4, pow: 1.4, mask: (x, y, p) => KIWIM[p] ? 1 : 0 });
@@ -2244,7 +2352,8 @@ function paintScene() {
   FAR_LAMPS.forEach(drawFarLamp);
   for (const [bx, d] of FAR_BIKES) drawSmallBike(bx, d, Lfront, Mfront);
   withSnow(Lfront, Mfront, () => { drawBollards(); drawBridgeRail(); });
-  if (SEASON.petals) farTulips();
+  if (SEASON.petals || SEASON.dry) farFlowers();
+  if (SEASON.daylight) { duskLight(Lback, Mback); duskLight(Lfront, Mfront); }
   const L0 = Lback.slice();          // facade colours before lighting, for window-switch deltas
   applyA(Lback, Mback, Afar);
   applyA(Lfront, Mfront, Afar);
@@ -2273,7 +2382,7 @@ function paintScene() {
   drawBoat();
   for (const lx of NEAR_LAMPS) drawNearLamp(lx);
   drawNearStreet();
-  if (SEASON.snow) snowQuay(); else { drawPuddles(); drawGroundLeaves(); }
+  if (SEASON.snow) snowQuay(); else if (SEASON.dry) SPEC.fill(0); else { drawPuddles(); drawGroundLeaves(); }
   withSnow(Lnear, Mnear, () => { drawNearBollard(206, 312); drawNearBollard(420, 309); drawNearBollard(628, 316); });
   withSnow(Lnear, Mnear, () => {
     drawBike(136, 348, 1, C('#1a3236'), 3);
@@ -2285,9 +2394,15 @@ function paintScene() {
   if (SEASON.snow) for (const lx of NEAR_LAMPS) wreath(lx, 240, 5);
   drawKiwi(452, 318);
   if (SEASON.petals) nearTulips();
+  if (SEASON.dry) summerQuay();
   withSnow(Lnear, Mnear, drawElm, 0.85, null, true);
   if (SEASON.petals) { use(Lnear, Mnear); tulipBed(8, 76, 358, 13, 14, 5); }
   if (SEASON.snow) lightElm();
+  if (SEASON.dry) {
+    for (let x = 6, k = 0; x < 80; x += 9, k++) sunflower(x, 358, 17 + (k * 7) % 11, 3);
+    festoon();
+  }
+  if (SEASON.daylight) { duskLight(Lboat, Mboat); duskLight(Lnear, Mnear); }
   applyA(Lboat, Mboat, Anear);
   applyA(Lnear, Mnear, Anear);
   for (let p = 0; p < N; p++) if (SPEC[p] && Lnear[p * 4 + 3]) {   // wet glints on cobbles
@@ -2436,6 +2551,11 @@ function buildCutouts() {
     return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (x0 + x1) / 2, top: y0 };
   })());
 }
+const WATER = [C('#111a36'), C('#0a0f22')], WBR = [], WBG = [], WBB = [];   // the canal's own colour under the reflection, per row
+function tintWater() {
+  const [far, near] = SEASON.water || WATER;
+  for (let y = WL; y < NQ; y++) { const c = mix(far, near, (y - WL) / (NQ - WL)), i = y - WL; WBR[i] = c[0]; WBG[i] = c[1]; WBB[i] = c[2]; }
+}
 function buildScene(key) {
   SEASON = SEASONS[key]; RAMPS = SEASON.ramps; RIMS = SEASON.rims;
   for (const a of [Lback, Lfront, Lboat, Lnear, Mback, Mfront, Mboat, Mnear, OWN, KIWIM, TREE, TREE_HUE, SPEC, PM, Afar, Anear, LM]) a.fill(0);
@@ -2445,6 +2565,7 @@ function buildScene(key) {
   buildSky();
   IDX_FRONT = listOf(Lfront); IDX_BOAT = listOf(Lboat); IDX_NEAR = listOf(Lnear);
   buildCutouts();
+  tintWater();
   twinkleSprites();
   HALO_SPR = tmpSprite(false, A => {
     for (const lx of NEAR_LAMPS) {
@@ -2453,11 +2574,12 @@ function buildScene(key) {
     }
   });
 }
-// ?season=winter picks one for a link; otherwise the visitor's last choice, then the default
+// ?season=winter picks one for a link; otherwise the scene follows the calendar. A season someone picks
+// from the moon is remembered until the calendar moves on to the next one
 const seasonKey = (() => {
-  let saved = null;
-  try { saved = localStorage.getItem('season'); } catch (e) {}
-  return [new URLSearchParams(location.search).get('season'), saved, DEFAULT_SEASON].find(k => SEASON_KEYS.includes(k));
+  let picked = null;
+  try { const [key, during] = (localStorage.getItem('season') || '').split('/'); if (during === TODAY) picked = key; } catch (e) {}
+  return [new URLSearchParams(location.search).get('season'), picked, TODAY].find(k => SEASON_KEYS.includes(k));
 })();
 buildScene(seasonKey);
 const haloK = t => 0.96 + 0.04 * tn(t, 0.8, 31);
@@ -2549,8 +2671,6 @@ function drawSky(t) {
 }
 
 /* ---------- canal: rippled reflection of everything above ---------- */
-const WBR = [], WBG = [], WBB = [];
-for (let y = WL; y < NQ; y++) { const c = mix(C('#111a36'), C('#0a0f22'), (y - WL) / (NQ - WL)); WBR.push(c[0]); WBG.push(c[1]); WBB.push(c[2]); }
 function drawWater(t) {
   // Night canal: the reflection breaks into horizontal slivers that slide sideways together, with dark ripple troughs.
   // Offsets change slowly along x, so lit windows and signs stretch into streaks instead of scattering into speckle.
@@ -2756,7 +2876,7 @@ function drawLeaf(s) {
   }
 }
 function drawLeaves(list, t, near, want) {
-  if (SEASON.snow) return;   // bare trees
+  if (SEASON.snow || SEASON.dry) return;   // bare trees, or leaves that hold on
   for (const q of list) {
     const s = leafAt(q, t, near);
     if (!s.vis) continue;
@@ -2829,6 +2949,84 @@ function drawSmoke(t) {
 addPlume(BOAT.pipeX + 0.5, 228, 34, 9, { wind: 8, rise: 11, r0: 2, grow: 1.2, dens: 1.25 });
 for (const h of HOUSES) if (h.chimney) addPlume(h.chimney + 0.5, h.chimTop - 2, 20, 8, { wind: 6, rise: 6, r0: 1.5, grow: 0.9, dens: 0.7 });
 
+/* ---------- summer: open boats out on the canal, swans, fireflies ---------- */
+// boats face right; each pixel is [dx, dy above the waterline, r, g, b]
+const boatPixels = (len, hullC, people, lights) => {
+  const out = [], put = (x, y, c) => out.push([Math.round(x) - (len >> 1), Math.round(y), c[0], c[1], c[2]]);
+  const [hullD, hull, hullL] = hullC.map(C), skin = ['#e8b48c', '#a8704c', '#f0c4a0', '#c89068'].map(C), hair = ['#3a241c', '#c89048', '#1c1418', '#7a4428'].map(C);
+  people.forEach(([x, shirt], k) => {   // sitting in the boat, a glass in every other hand
+    const c = C(shirt), cd = mix(c, C('#1a1020'), 0.35);
+    for (let y = 5; y <= 9; y++) for (let i = 0; i < 4; i++) put(x + i, y, i === 0 ? cd : c);
+    for (let y = 10; y <= 12; y++) for (let i = 0; i < 3; i++) put(x + i + (k % 2 ? 0 : 1), y, y === 12 || (i === (k % 2 ? 2 : 0) && y === 11) ? hair[k % 4] : skin[k % 4]);
+    if (k % 2) { put(x + 4, 8, skin[k % 4]); put(x + 5, 9, C('#ffd890')); put(x + 5, 10, C('#fff0c8')); }
+  });
+  for (let y = 0; y <= 6; y++) {   // hull: a raked stern, a sheer that lifts toward the bow, a pale rubbing strake
+    const x0 = Math.round((6 - y) * 0.5), x1 = len - Math.round((6 - y) * 1.5);
+    for (let x = x0; x < x1; x++) {
+      const sheer = 5 + (x > len * 0.75 ? 1 : 0);
+      if (y <= sheer) put(x, y, y === sheer ? hullL : y === sheer - 1 ? C('#e8dcc8') : y < 1 ? hullD : hull);
+    }
+  }
+  if (lights) {
+    for (const x of [3, len - 5]) for (let y = 6; y < 17; y++) put(x, y, C('#4a3428'));
+    for (let x = 3; x <= len - 5; x++) {
+      const u = (x - 3) / (len - 8), y = 16 - 10 * u * (1 - u);
+      put(x, y, x % 4 === 1 ? C(['#ffe2a0', '#ffb85a', '#ffd27a'][x % 3]) : C('#2c2028'));
+    }
+  }
+  return out;
+};
+const CRUISERS = [   // from: where along the loop it starts; dir 1 sails right; y: its waterline
+  { from: 0.02, dir: 1, y: 246, len: 58, pix: boatPixels(58, ['#3a1c1c', '#7a3a2c', '#b06a48'], [[9, '#e8e0d8'], [17, '#d85a50'], [27, '#4a88b0'], [37, '#f0c050']], true) },
+  { from: 0.4, dir: -1, y: 239, len: 38, pix: boatPixels(38, ['#14303e', '#2a6274', '#58a0a8'], [[7, '#f0a0a8'], [17, '#e8e4d8']], false) },
+  { from: 0.6, dir: 1, y: 247, len: 46, pix: boatPixels(46, ['#20242e', '#e0dcd4', '#fff8ec'], [[8, '#5a9a6a'], [17, '#f0e0c0'], [26, '#c86890']], true) },
+];
+function drawCruisers(t) {
+  for (const b of CRUISERS) {
+    const u = (t / LOOP + b.from) % 1, span = W + 100, x = Math.round(b.dir > 0 ? u * span - 50 : W + 50 - u * span), half = b.len >> 1;
+    if (x + half + 40 < VX0 || x - half - 40 > VX1) continue;
+    const y = b.y + (SIN(TAU * 9 * t / LOOP + b.from * 9) > 0.4 ? 1 : 0);
+    for (let k = 1; k <= 16; k++) for (let i = -half; i <= half; i++) {   // mirrored in the water, breaking up with depth
+      const X = x + i + Math.round(SIN(k * 1.3 + TAU * 23 * t / LOOP) * k * 0.14), p = b.mirror.get((k - 1) * 256 + (b.dir > 0 ? i : -i) + 128);
+      if (p && (k < 6 || k % 3)) fpx(X, y + k, p[2] * 0.62, p[3] * 0.62, p[4] * 0.74, 0.62 - k * 0.025);
+    }
+    for (const [dx, dy, r, g, c] of b.pix) {
+      const X = x + b.dir * dx, lm = Math.min(1, lightAtF(X, y - dy));
+      fpx(X, y - dy, r * 0.86 + lm * 40, g * 0.8 + lm * 26, c * 0.86 + lm * 8);
+    }
+    for (let k = 0; k < 26; k++) {   // wake
+      const X = x - b.dir * (half + k), a = 0.4 * (1 - k / 26);
+      if ((k + Math.floor(t * 8)) % 5 < 3) { fpx(X, y + 1 + (k >> 3), 230, 190, 190, a); if (k > 6) fpx(X, y - (k >> 4), 220, 170, 180, a * 0.6); }
+    }
+  }
+}
+for (const b of CRUISERS) b.mirror = new Map(b.pix.map(p => [p[1] * 256 + p[0] + 128, p]));
+const SWAN = ['.....ww...', '....wwwo..', '....w.....', '....ww....', 'w....w....', 'wwwwwww...', '.wwwwwww..', '..ddddd...'];
+function drawSwans(t) {
+  for (const [cx, y, a, ph, dir] of [[150, 268, 9, 0, 1], [131, 273, 8, 0.7, 1], [598, 266, 10, 2, -1]]) {
+    const x = Math.round(cx + a * SIN(TAU * t / LOOP + ph + TAU)), by = y + (SIN(TAU * 14 * t / LOOP + ph) > 0.3 ? 1 : 0);
+    SWAN.forEach((row, j) => { for (let i = 0; i < row.length; i++) {
+      const c = row[i], X = x + dir * (i - 5);
+      if (c === '.') continue;
+      const [r, g, b] = c === 'w' ? [236, 218, 224] : c === 'o' ? [240, 130, 50] : [150, 130, 160];
+      fpx(X, by - 7 + j, r, g, b);
+      if ((8 - j) % 3 !== 2) fpx(X + (j & 1), by + 8 - j, r, g, b, 0.22);
+    } });
+    for (let i = -8; i <= 8; i++) if ((i + Math.floor(t * 2)) % 4) fpx(x + i, by + 1, 230, 190, 200, 0.25);
+  }
+}
+const FIREFLIES = particles(26, 51, 7, 13);
+function drawFireflies(t) {
+  for (const q of FIREFLIES) {
+    phase(q, t);
+    const near = q.seed & 1, r = j => h3(q.seed, q.c, j), g = Math.sin(Math.PI * q.f) * (0.55 + 0.45 * SIN(q.f * q.T * 2.4 + r(5) * TAU));
+    if (g <= 0.08) continue;
+    const x = (near ? r(1) * 250 : r(1) * W) + 9 * SIN(q.f * 5 + r(3) * TAU), y = (near ? 120 + r(2) * 150 : 292 + r(2) * 58) + 7 * SIN(q.f * 7 + r(4) * TAU);
+    fpx(x, y, 236, 255, 140, g);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) fadd(x + dx, y + dy, 60 * g, 72 * g, 20 * g);
+  }
+}
+
 /* ---------- passers-by on the far quay ---------- */
 const WALKER = [
   '....uuu....', '..uuuuuuu..', '.uuuuuuuuu.', 'uuuuuuuuuuu', 'r.r.rsr.r.r', '.....s.....',
@@ -2839,7 +3037,7 @@ const WCOL = { u: C('#0b0d15'), r: C('#262d48'), s: C('#15151c'), h: C('#2a1e22'
 function drawWalker(t) {
   if (t < 4 || t >= 56) return;
   const x = Math.round(660 - (t - 4) / 52 * 690), fy = feetY(x);
-  const rows = WALKER.concat(WALK_LEGS[Math.floor(t * 4) & 1]);
+  const rows = (SEASON.dry ? WALKER.slice(6) : WALKER).concat(WALK_LEGS[Math.floor(t * 4) & 1]);
   const lm = Math.min(1, lightAtF(x, fy - 8, 0));
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) {
@@ -2875,9 +3073,10 @@ function drawCyclist(t) {
     L(x - 2, fy - 10, kx, ky, CY.leg); L(kx, ky, fx, fyy, CY.leg);
   }
   L(x - 2, fy - 10, x, fy - 16, CY.body); L(x - 1, fy - 10, x + 1, fy - 16, CY.body);
-  L(x + 1, fy - 15, x + 3, fy - 11, CY.body); L(x - 1, fy - 15, x - 1, fy - 20, CY.frame);
+  L(x + 1, fy - 15, x + 3, fy - 11, CY.body);
+  if (!SEASON.dry) L(x - 1, fy - 15, x - 1, fy - 20, CY.frame);   // the umbrella stays home on a dry evening
   fpx(x, fy - 18, CY.head[0], CY.head[1], CY.head[2]); fpx(x + 1, fy - 18, CY.head[0], CY.head[1], CY.head[2]); fpx(x + 1, fy - 17, 122, 84, 70);
-  for (let i = -6; i <= 4; i++) { const hy = fy - 21 - (Math.abs(i + 1) < 3 ? 2 : Math.abs(i + 1) < 5 ? 1 : 0); fpx(x + i, hy, CY.umb[0] + lm * 90, CY.umb[1] + lm * 50, CY.umb[2] + lm * 20); if (Math.abs(i + 1) < 4) fpx(x + i, hy - 1, CY.umbL[0] + lm * 90, CY.umbL[1] + lm * 50, CY.umbL[2] + lm * 20); }
+  if (!SEASON.dry) for (let i = -6; i <= 4; i++) { const hy = fy - 21 - (Math.abs(i + 1) < 3 ? 2 : Math.abs(i + 1) < 5 ? 1 : 0); fpx(x + i, hy, CY.umb[0] + lm * 90, CY.umb[1] + lm * 50, CY.umb[2] + lm * 20); if (Math.abs(i + 1) < 4) fpx(x + i, hy - 1, CY.umbL[0] + lm * 90, CY.umbL[1] + lm * 50, CY.umbL[2] + lm * 20); }
   fpx(x + 7, fy - 7, 255, 244, 210);
   fadd(x + 8, fy - 7, 90, 80, 50); fadd(x + 9, fy - 7, 45, 40, 25); fadd(x + 7, fy - 6, 40, 35, 20);
   fpx(x - 8, fy - 6, 255, 60, 40); fadd(x - 9, fy - 6, 60, 10, 5);
@@ -3038,14 +3237,13 @@ function interact(hit, e) {
   else if (hit.kind === 'tree') shakeTree(hit.x, hit.y, hit.near);
   else addRipple(hit.x, hit.y, hit.kind === 'puddle');
 }
-const RAIN_LEVELS = [1, RAIN_MAX, 0.4, 0];   // each season names them in its `levels`
 let rainLevel = 0;
 function cycleRain() {
-  rainLevel = (rainLevel + 1) % RAIN_LEVELS.length;
+  do rainLevel = (rainLevel + 1) % SEASON.rain.length; while (SEASON.rain[rainLevel] === RAIN_F);   // a dry season has two settings for no rain
   setRain();
   toast(SEASON.levels[rainLevel]);
 }
-function setRain() { RAIN_F = RAIN_LEVELS[rainLevel] * SEASON.density; }
+function setRain() { RAIN_F = SEASON.rain[rainLevel]; }
 setRain();
 let toastTimer = 0;
 function toast(msg) {
@@ -3076,18 +3274,19 @@ function render(t) {
   drawBursts(false, 'float');
   drawLeaves(LEAVES_FAR, t, false, 'air');
   drawBursts(false, 'air');
+  if (SEASON.dry) { drawCruisers(t); drawSwans(t); }
   if (SEASON.snow) drawSnow(SNOW_FAR, t); else drawRain(RAIN_FAR, t);
   composite(IDX_BOAT, U_BOAT);
   stage('boat', t);
   drawBoatReflection(t);
-  drawSmoke(t);
+  if (!SEASON.dry) drawSmoke(t);
   if (SEASON.snow) drawSnow(SNOW_MID, t); else drawRain(RAIN_MID, t);
   composite(IDX_NEAR, U_NEAR);
   if (!SEASON.snow) drawSplashes(t);
   drawClickRipples(true);
   drawSprite(HALO_SPR, haloK(t));
   stage('near', t);
-  drawSparks(t);
+  if (SEASON.dry) drawFireflies(t); else drawSparks(t);
   drawLeaves(LEAVES_NEAR, t, true, 'air');
   drawBursts(true, 'air');
   if (SEASON.snow) drawSnow(SNOW_NEAR, t); else drawRain(RAIN_NEAR, t);
@@ -3275,7 +3474,7 @@ function setSeason(key) {
   if (key === wantSeason) return;
   wantSeason = key;
   nameMoon(key); toast(SEASONS[key].name);
-  try { localStorage.setItem('season', key); } catch (e) {}
+  try { localStorage.setItem('season', key + '/' + TODAY); } catch (e) {}
   const url = new URL(location.href);   // a link that names a season keeps matching what is on screen
   if (url.searchParams.has('season')) { url.searchParams.set('season', key); history.replaceState(history.state, '', url); }
   clearTimeout(turning);

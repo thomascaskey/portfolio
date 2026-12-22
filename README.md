@@ -6,14 +6,13 @@ A portfolio of my work 📱 — an interactive pixel-art Amsterdam canal at nigh
 - The houseboat is the professional About Me, the kiwi statue the personal one, and the clock tower has contact details.
 
 - `quick.html` is a plain one-page version for recruiters in a hurry, opened from the "In a hurry? Quick view" plaque in the top-left corner. It reads the same `data/` files, so there is nothing extra to keep up to date.
-
-- The canal has three seasons: autumn rain, winter with snow and Christmas lights, and spring with tulips and blossom.
+- The canal has four seasons: autumn rain, winter with snow and Christmas lights, spring with tulips and blossom, and long summer evenings with boats on the water.
 
 ## Seasons
 
-Visitors change the season by clicking the moon or pressing `S`, and the browser remembers their choice. Add `?season=winter`, `?season=spring` or `?season=autumn` to any address to link to a season, such as `/sharesies?season=winter`.
+Visitors change the season by clicking the moon or pressing `S`, and the browser remembers their choice until the calendar moves on to the next season. Add `?season=winter`, `?season=spring`, `?season=summer` or `?season=autumn` to any address to link to a season, such as `/sharesies?season=winter`.
 
-First-time visitors see autumn. To change that, edit `DEFAULT_SEASON` in `index.html`. Each season's colours, sky and weather are in `SEASONS` in the same file.
+First-time visitors see the season that matches their date: winter from December, spring from March, summer from June and autumn from September. Each season's colours, sky and weather are in `SEASONS` in the same file.
 
 ## Preview locally
 
