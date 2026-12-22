@@ -1734,21 +1734,32 @@ function drawNearStreet() {
 }
 function drawPuddles() {
   use(Lnear, Mnear);
+  const shallow = C('#2c3658'), deep = C('#0d1124'), rim = C('#4a5682'), lip = C('#070910');
   for (const P of PUDDLES) {
-    for (let y = Math.floor(P.y - P.ry - 2); y <= P.y + P.ry + 2; y++) for (let x = Math.floor(P.x - P.rx - 3); x <= P.x + P.rx + 3; x++) {
-      if (x < 0 || x >= W || y >= H) continue;
+    const inside = (x, y) => {
       const dx = (x + 0.5 - P.x) / P.rx, dy = (y + 0.5 - P.y) / P.ry;
-      if (dx * dx + dy * dy > 1 + (vnoise(x * 0.2, y * 0.5, 4) - 0.5) * 0.6) continue;
-      const t = (dy + 1) / 2;
-      let c = mix(C('#2a3562'), C('#10152c'), clamp(t + (bay(x, y) - 0.5) * 0.3, 0, 1));
-      if (dy < -0.6) c = C('#3a4676');
-      if (dy > 0.75) c = C('#0a0d1a');
-      if (P.lamp) {
-        const d = Math.abs(x - P.lamp);
-        if (d <= 1 && y % 2 === 0) c = mix(C('#ffd690'), C('#b87a44'), clamp(t, 0, 1));
-        else if (d <= 3 && y % 2 === 1) c = C('#6a4a38');
+      return dx * dx + dy * dy <= 1 + (vnoise(x * 0.2, y * 0.5, 4) - 0.5) * 0.6;
+    };
+    // wet cobbles darken in a soft ring around the water
+    for (let y = Math.floor(P.y - P.ry - 4); y <= P.y + P.ry + 4; y++) for (let x = Math.floor(P.x - P.rx - 6); x <= P.x + P.rx + 6; x++) {
+      if (x < 0 || x >= W || y >= H || inside(x, y)) continue;
+      const dx = (x + 0.5 - P.x) / (P.rx + 5), dy = (y + 0.5 - P.y) / (P.ry + 3), d = dx * dx + dy * dy;
+      if (d < 1 && bay(x, y) < 1 - d) blend(x, y, lip, 0.28);
+    }
+    for (let y = Math.floor(P.y - P.ry - 2); y <= P.y + P.ry + 2; y++) for (let x = Math.floor(P.x - P.rx - 3); x <= P.x + P.rx + 3; x++) {
+      if (x < 0 || x >= W || y >= H || !inside(x, y)) continue;
+      const dy = (y + 0.5 - P.y) / P.ry, t = (dy + 1) / 2;
+      // the night sky mirrored: brighter toward the far edge, deep toward the near one, a few cloud streaks
+      let c = mix(shallow, deep, clamp(t * 1.15 + (bay(x, y) - 0.5) * 0.35, 0, 1));
+      if (t < 0.55 && vnoise(x * 0.12, y * 0.9, 9) > 0.66) c = mix(c, rim, 0.45);
+      if (!inside(x, y - 1)) c = mix(c, rim, 0.7);   // the far lip catches the light
+      else if (!inside(x, y + 1)) c = lip;          // the near lip is in shadow
+      if (P.lamp) {   // the lamp's reflection: a bright core with a dithered warm column, broken by ripples
+        const d = Math.abs(x + 0.5 - P.lamp - 0.5), k = 1 - t * 0.5;
+        if (d <= 1 && y % 3 !== 2) c = mix(C('#ffe2a0'), C('#c88a4c'), t);
+        else if (d <= 4 && bay(x, y) < (1 - d / 5) * k) c = mix(c, C('#b07848'), 0.55);
       }
-      if (P.bridge && BULBS.some(([bx]) => bx === x) && y % 2 === 0 && dy < 0.6) c = C('#a07048');
+      if (P.bridge && BULBS.some(([bx]) => Math.abs(bx - x) < 1) && y % 2 === 0 && dy < 0.6) c = C('#b07c4c');
       px(x, y, c, 1);
       PM[y * W + x] = 1;
       SPEC[y * W + x] = 0;
