@@ -189,9 +189,12 @@
   .pf-screen i.t { margin-top: auto; height: 14px; border-radius: 7px; background: rgba(236, 230, 246, .1); }
   /* store screenshots already draw their own phone, so these frames lose the bezel and notch */
   .pf-phone.shot { aspect-ratio: 460 / 996; padding: 0; border-radius: 10px; background: #0e1126; overflow: hidden; }
+  /* a landscape picture, such as an iPad on a background, is cropped to a portrait tile around its middle */
+  .pf-phone.shot.tablet { flex-basis: 150px; aspect-ratio: 3 / 4; }
   .pf-screen.shot { padding: 0; border-radius: 0; background: none; }
   .pf-screen.shot::before { content: none; }
   .pf-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .pf-phone.tablet .pf-screen img { object-position: center; }
   .pf-summary { margin: 0 0 20px; color: #c2c8e4; max-width: 60ch; }
   .pf-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0 0 22px; padding: 16px 0; border-block: 2px dashed #262c52; }
   .pf-meta dt { font: 12px/1.2 var(--pf-pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--pf-muted); margin-bottom: 4px; }
@@ -3625,7 +3628,9 @@ function fillShots(pr) {
   box.setAttribute('aria-label', pr.title + ' screenshots');
   box.replaceChildren(...pr.screens.map(([src, alt]) => {
     const phone = el('div', 'pf-phone shot'), screen = el('div', 'pf-screen shot');
-    screen.append(Object.assign(document.createElement('img'), { src, alt, loading: 'lazy', decoding: 'async' }));
+    const img = Object.assign(document.createElement('img'), { src, alt, loading: 'lazy', decoding: 'async' });
+    img.addEventListener('load', () => phone.classList.toggle('tablet', img.naturalWidth > img.naturalHeight));
+    screen.append(img);
     phone.append(screen);
     return phone;
   }));
