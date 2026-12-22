@@ -48,7 +48,7 @@
     opacity: 0; transition: opacity .6s; pointer-events: none;
   }
   #hint.show { opacity: 1; }
-  @media (max-width: 760px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); bottom: calc(18px + env(safe-area-inset-bottom)); } }
+  @media (max-width: 1000px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; bottom: calc(18px + env(safe-area-inset-bottom)); } }
   /* narrow screens: arrows at the edges while there is more canal to see that way */
   .pan-btn {
     position: fixed; top: 50%; z-index: 4; width: 34px; height: 44px; margin-top: -22px; border: 0; padding: 0; cursor: pointer;
@@ -58,6 +58,14 @@
   .pan-btn[hidden] { display: none; }
   .pan-btn.off { opacity: 0; pointer-events: none; }
   #pan-l { left: calc(8px + env(safe-area-inset-left)); } #pan-r { right: calc(8px + env(safe-area-inset-right)); }
+
+  /* the moon changes the season: the canvas takes the clicks, this unseen button is for the keyboard and screen readers */
+  #moon { position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+  #moon[hidden] { display: none; }
+  /* repainting the canal for another season happens behind a quick fade */
+  #view { transition: opacity .22s steps(5); }
+  #view.turning { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { #view { transition: none; } }
 
   /* ---------- portfolio: house label + project card ---------- */
   :root {
@@ -321,6 +329,7 @@
 <noscript><p id="noscript">This portfolio is an interactive canal scene that needs JavaScript. Turn it on to walk along the canal.</p></noscript>
 <div id="hint">Click a house to open its project · Shift-click windows · L lights · R rain · F fullscreen</div>
 <div id="pf-labels"></div>
+<button type="button" id="moon"></button>
 <button class="pan-btn" id="pan-l" aria-label="Look left along the canal" hidden>&lsaquo;</button>
 <button class="pan-btn" id="pan-r" aria-label="Look right along the canal" hidden>&rsaquo;</button>
 <div id="pf" class="pf" hidden role="dialog" aria-modal="true" aria-labelledby="pf-title">
@@ -514,14 +523,55 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+/* ---------- seasons: what changes in the scene through the year ----------
+   levels: names for the R key's settings; density: how heavily it
+   rains or snows, against autumn; clouds: added to the cloud threshold, so higher means a clearer sky; boxes: share of
+   lower windows with a flower box; ramps: foliage colours, dark to light (four hues); rims: their moonlit edges */
+const DEFAULT_SEASON = 'autumn';
+const ramps = list => list.map(r => r.map(C));
+const SEASONS = {
+  autumn: {
+    name: 'Autumn', levels: ['Rain', 'Heavy rain', 'Drizzle', 'Rain off'], density: 1, clouds: 0, boxes: 0.26,
+    ramps: ramps([
+      ['#1c1022', '#351828', '#5e2630', '#9a3f2e', '#d46a2e', '#f79a3c'],   // orange
+      ['#1a0e20', '#321426', '#561c2c', '#86282c', '#b83a2e', '#e8603a'],   // red
+      ['#1c1424', '#382630', '#664634', '#a07030', '#d6a236', '#f8d25a'],   // yellow
+      ['#181020', '#2c1c26', '#4a2e2e', '#704430', '#a0643a', '#cc8c48'],   // rust
+    ]),
+    rims: ['#4c3a5e', '#48345a', '#555068', '#46405a'].map(C),
+    sky: ['#060918', '#090d22', '#0d122d', '#121939', '#181e44', '#1f224c', '#282753', '#302a58'].map(C),
+    cloudTop: ['#172046', '#222a58', '#2e3668', '#3d4579'].map(C), cloudLow: ['#2e2858', '#3a3264', '#463c70', '#54487c'].map(C),
+  },
+  winter: {
+    name: 'Winter', levels: ['Snow', 'Heavy snow', 'Light snow', 'Snow off'], density: 1, clouds: 0.01, boxes: 0.4, snow: true,
+    fall: ['#3a4470', '#5a689a', '#8290c0', '#aebbe2', '#dbe4fb', '#ffffff'].map(C),   // clumps shaken off the branches
+    ramps: ramps([   // evergreens
+      ['#0a1418', '#102226', '#183630', '#24503e', '#3c7050', '#6c9a70'],
+      ['#0a1418', '#11242a', '#1a3a38', '#285448', '#40745c', '#709c7c'],
+      ['#0c1618', '#142824', '#1e3c2c', '#2e5838', '#487848', '#7aa068'],
+      ['#0a1418', '#102226', '#183630', '#24503e', '#3c7050', '#6c9a70'],
+    ]),
+    rims: ['#7c8cc0', '#7c8cc0', '#8290c0', '#7484b8'].map(C),
+    sky: ['#0a1026', '#0d1430', '#131b3e', '#1a244c', '#232e5a', '#2d3868', '#384474', '#424e7e'].map(C),
+    cloudTop: ['#1e2850', '#2a3562', '#384474', '#4a5686'].map(C), cloudLow: ['#38426e', '#44507c', '#525e8a', '#626e9a'].map(C),
+  },
+  spring: {
+    name: 'Spring', levels: ['Spring shower', 'Heavy shower', 'Drizzle', 'Rain off'], density: 0.4, clouds: 0.09, boxes: 0.75, petals: true,
+    ramps: ramps([
+      ['#20122a', '#47223f', '#7c3a5c', '#b65c80', '#e68ca8', '#ffc4d0'],   // cherry blossom
+      ['#221a32', '#4a3450', '#82607c', '#ba8ea6', '#e6bccc', '#fff0f2'],   // pale blossom
+      ['#121a24', '#22302e', '#3c4e38', '#647848', '#98a864', '#d4d898'],   // young leaf
+      ['#201228', '#42203c', '#703456', '#a65078', '#d67c9c', '#f8b0c4'],   // deep blossom
+    ]),
+    rims: ['#6a5080', '#74608c', '#48605e', '#644a78'].map(C),
+    sky: ['#070a1e', '#0b0f2a', '#121436', '#1b1b46', '#272352', '#352a5e', '#443264', '#503868'].map(C),
+    cloudTop: ['#1c2048', '#2a2a5a', '#38366a', '#4a457a'].map(C), cloudLow: ['#3c2e5c', '#4a3868', '#5a4474', '#6a5080'].map(C),
+  },
+};
+const SEASON_KEYS = Object.keys(SEASONS);
+let SEASON = SEASONS[DEFAULT_SEASON], RAMPS = SEASON.ramps, RIMS = SEASON.rims;
+
 const LAMP = C('#ffb65e'), WINL = C('#ff9c48'), BULB = C('#ffc070');
-const RAMPS = [
-  ['#1c1022', '#351828', '#5e2630', '#9a3f2e', '#d46a2e', '#f79a3c'],   // orange
-  ['#1a0e20', '#321426', '#561c2c', '#86282c', '#b83a2e', '#e8603a'],   // red
-  ['#1c1424', '#382630', '#664634', '#a07030', '#d6a236', '#f8d25a'],   // yellow
-  ['#181020', '#2c1c26', '#4a2e2e', '#704430', '#a0643a', '#cc8c48'],   // rust
-].map(r => r.map(C));
-const RIMS = ['#4c3a5e', '#48345a', '#555068', '#46405a'].map(C);
 const pickHue = r => r < 0.36 ? 0 : r < 0.6 ? 1 : r < 0.85 ? 2 : 3;
 
 /* ---------- static layers & painting ---------- */
@@ -630,15 +680,15 @@ const DYN = [];   // { s, k(t), stage }
 /* ============================================================
    SKY — dithered gradient, moon, drifting cloud field
    ============================================================ */
-const SKY_STOPS = [[0, '#060918'], [36, '#090d22'], [76, '#0d122d'], [116, '#121939'], [150, '#181e44'],
-  [180, '#1f224c'], [205, '#282753'], [232, '#302a58']].map(([y, h]) => [y, C(h)]);
+const SKY_AT = [0, 36, 76, 116, 150, 180, 205, 232];   // rows where the season's sky colours sit
 function skyBase(x, y) {
-  for (let k = 0; k < SKY_STOPS.length - 1; k++) {
-    const [y0, c0] = SKY_STOPS[k], [y1, c1] = SKY_STOPS[k + 1];
-    if (y < y1 || k === SKY_STOPS.length - 2) return bay(x, y) < (y - y0) / (y1 - y0) ? c1 : c0;
+  for (let k = 0; k < SKY_AT.length - 1; k++) {
+    const y0 = SKY_AT[k], y1 = SKY_AT[k + 1], c0 = SEASON.sky[k], c1 = SEASON.sky[k + 1];
+    if (y < y1 || k === SKY_AT.length - 2) return bay(x, y) < (y - y0) / (y1 - y0) ? c1 : c0;
   }
 }
-const MOON = { x: 434, y: 34, r: 7.5 };
+const MOON = { x: 434, y: 34, r: 7.5 };   // clicking it changes the season
+let MOON_PIX = [], MOON_HOT = false;      // [byte index, strength] of the ring around it, drawn while it is hovered or focused
 const CW = 1024, CH = 232, CLOUD_V = 3.2;
 const CT = new Float32Array(CW * CH);
 (function buildClouds() {
@@ -668,18 +718,238 @@ for (let x = 0; x < CW; x++) {
   CWARP[x] = Math.round(8 * Math.sin(5 * a + 1) + 5 * Math.sin(11 * a + 2.3) + 3 * Math.sin(23 * a + 0.4) + 1.5 * Math.sin(47 * a));
 }
 const CLOUD_THR = new Float32Array(CH), CCOL = new Float32Array(CH * 5 * 3);
-(function cloudPalette() {
-  const top = ['#172046', '#222a58', '#2e3668', '#3d4579'].map(C);
-  const bot = ['#2e2858', '#3a3264', '#463c70', '#54487c'].map(C);
+function cloudPalette() {
+  const top = SEASON.cloudTop, bot = SEASON.cloudLow;
   for (let y = 0; y < CH; y++) {
-    CLOUD_THR[y] = 0.43 + 0.09 * sstep(30, 110, y) - 0.05 * sstep(140, 200, y);
+    CLOUD_THR[y] = 0.43 + 0.09 * sstep(30, 110, y) - 0.05 * sstep(140, 200, y) + SEASON.clouds;
     const t = sstep(0, 220, y);
     for (let l = 1; l <= 4; l++) {
       const c = mix(top[l - 1], bot[l - 1], t), o = (y * 5 + l) * 3;
       CCOL[o] = c[0]; CCOL[o + 1] = c[1]; CCOL[o + 2] = c[2];
     }
   }
-})();
+}
+
+/* ============================================================
+   SEASONAL DRESSING — snow and Christmas lights, tulips
+   ============================================================ */
+const SNOW = ['#5a689a', '#8290c0', '#aebbe2', '#dbe4fb'].map(C);   // shade to moonlit crest
+const XMAS_COLS = ['#ff5a4a', '#ffc850', '#5ad07a', '#5aa8ff', '#ff8ad0'].map(C), WARM_BULB = C('#ffe2a0');
+const TWINKLE = [];   // { x, y, c, stage } bulbs that breathe slowly, grouped into a few sprites once painted
+function xbulb(x, y, c, stage, A, r = 4) {
+  x = Math.round(x); y = Math.round(y);
+  px(x, y, mix(c, C('#140c14'), 0.12), 1);
+  glow(A, x + 0.5, y + 0.5, r, r, c, 0.3, { bands: 2, lm: LM, lmI: 0.3 });
+  TWINKLE.push({ x, y, c, stage });
+}
+function twinkleSprites() {
+  for (const st of ['back', 'front', 'boat', 'near']) for (let g = 0; g < 4; g++) {
+    const own = TWINKLE.filter((b, i) => b.stage === st && i % 4 === g);
+    if (!own.length) continue;
+    const s = tmpSprite(true, A => {
+      for (const { x, y, c } of own) for (const [dx, dy, k] of [[0, 0, 0.5], [1, 0, 0.2], [-1, 0, 0.2], [0, 1, 0.2], [0, -1, 0.2]]) {
+        if (x + dx < 0 || x + dx >= W || y + dy < 0 || y + dy >= H) continue;
+        const a = ((y + dy) * W + x + dx) * 3;
+        A[a] += c[0] * k; A[a + 1] += c[1] * k; A[a + 2] += c[2] * k;
+      }
+    });
+    DYN.push({ s, k: t => 0.25 + 0.75 * tn(t, 0.45, 700 + g), stage: st });
+  }
+}
+// walk a polyline and hang a bulb every `step` pixels
+function stringLights(pts, step, colour, stage, A, r) {
+  let left = step / 2, n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], len = Math.hypot(x1 - x0, y1 - y0);
+    while (left <= len) { xbulb(x0 + (x1 - x0) * left / len, y0 + (y1 - y0) * left / len, colour(n++), stage, A, r); left += step; }
+    left -= len;
+  }
+}
+const inColours = n => XMAS_COLS[n % XMAS_COLS.length], inWarm = () => WARM_BULB;
+// snow settles on every pixel of the current layer with open air above it
+function snowTops(x0, y0, x1, y1, o = {}) {
+  const L = CL, hit = [];
+  for (let y = Math.max(1, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+    const p = y * W + x;
+    if (!L[p * 4 + 3] || L[(p - W) * 4 + 3] || CM[p]) continue;
+    if (o.mask && !o.mask[p]) continue;
+    if (h2(x, y * 3) < (o.p ?? 0.9)) hit.push([x, y]);
+  }
+  for (const [x, y] of hit) px(x, y, SNOW[h2(x * 3, y) < 0.7 ? 3 : 2]);
+  if (o.deep) for (const [x, y] of hit) if (h2(x >> 1, y + 9) < o.deep) px(x, y - 1, SNOW[3]);
+}
+// draw something over an already painted layer, then let snow settle on what it added
+function withSnow(L, M, draw, p = 0.85, onPixel, thickOnly) {
+  if (!SEASON.snow) { draw(); return; }
+  const was = L.slice(), added = new Uint8Array(N);
+  draw();
+  use(L, M);
+  for (let q = 0; q < N; q++) {
+    const i = q << 2;
+    if (L[i] !== was[i] || L[i + 1] !== was[i + 1] || L[i + 2] !== was[i + 2] || L[i + 3] !== was[i + 3]) added[q] = 1;
+  }
+  for (let q = W; q < N - 2 * W; q++) {
+    if (!added[q]) continue;
+    if (onPixel) onPixel(q);
+    if (thickOnly && !(added[q + W] && added[q + 2 * W])) continue;   // twigs stay bare
+    if (!added[q - W] && !M[q] && h2(q % W, q) < p) px(q % W, (q / W) | 0, SNOW[h2(q, 3) < 0.6 ? 3 : 2]);
+  }
+}
+// a roofline's snow: a cap on the topmost pixel of every column, deeper where the roof is flat
+function snowRoof(x0, x1, own) {
+  const top = [];
+  for (let x = x0 - 2; x <= x1 + 2; x++) {
+    let y = 0;
+    if (x >= 0 && x < W) while (y < ST && !own(y * W + x)) y++; else y = ST;
+    top.push(y);
+  }
+  top.forEach((y, i) => {
+    if (y >= GF) return;
+    const x = x0 - 2 + i, l = top[i - 1] ?? ST, r = top[i + 1] ?? ST, flat = Math.abs(l - y) <= 1 && Math.abs(r - y) <= 1;
+    px(x, y, SNOW[2]);
+    if (flat) { px(x, y - 1, SNOW[3]); px(x, y + 1, SNOW[h2(x, y) < 0.5 ? 1 : 2]); if (h2(x >> 2, y) < 0.4) px(x, y - 2, SNOW[3]); }
+    else if (l > y || r > y) px(x, y, SNOW[3]);
+  });
+}
+function dressHouse(h, hi) {   // snow on the roof and ledges, lights along the gable and over the shopfront
+  const id = hi + 1, x1 = h.x + h.w - 1, cx = h.x + h.w / 2, pts = [];
+  for (let dy = 1; dy <= h.g; dy++) {   // the gable's right edge from the eaves to the top, then mirrored down the left
+    const hw = gableHW(h, dy);
+    if (hw >= 0) pts.push([Math.ceil(cx + hw) - 3, h.bt - dy + 2]);
+  }
+  const flat = h.gable === 'cornice', left = pts.map(([x, y]) => [2 * cx - x - 1, y]).reverse();
+  const run = flat ? [[h.x + 2, h.bt + 1], [x1 - 2, h.bt + 1]] : [...pts, ...left];
+  snowRoof(h.x, x1, p => OWN[p] === id);
+  if (flat || h.gable === 'pediment') for (let x = h.x - 1; x <= x1 + 1; x++) { px(x, h.bt - 5, SNOW[3]); if (h2(x >> 1, hi) < 0.6) px(x, h.bt - 4, SNOW[2]); }
+  for (let x = h.x + 1; x < x1; x++) px(x, GF - 1, SNOW[h2(x >> 1, 4) < 0.7 ? 3 : 2]);   // the ledge above the shop
+  stringLights(run, 4, hi % 3 === 2 ? inColours : inWarm, 'back', Afar);
+  const swags = Math.round(h.w / 18), sw = (h.w - 6) / swags;
+  for (let k = 0; k < swags; k++) {
+    const sag = Array.from({ length: 7 }, (_, i) => [h.x + 3 + sw * (k + i / 6), GF - 1 + 1.6 * (1 - ((i - 3) / 3) ** 2)]);
+    stringLights(sag, 4, n => inColours(n + k * 4), 'back', Afar, 3);
+  }
+}
+// a decorated Christmas tree, `h` tall and standing on y = by
+function xmasTree(x, by, h, stage, A) {
+  const g = ['#0c1a1a', '#143028', '#1e4636', '#2e6046'].map(C), hw0 = h * 0.36, tier = Math.max(5, h / 5);
+  rect(x - 1, by - 3, 3, 4, C('#2a1a18'));
+  const wide = d => hw0 * (d / h) * 0.72 + hw0 * 0.34 * ((d % tier) / tier) + 0.6;
+  for (let d = 0; d < h - 3; d++) {
+    const y = by - h + d, w = wide(d);
+    for (let i = Math.ceil(-w); i <= w; i++) {
+      const v = 1.3 + i / w * 0.9 - (d % tier) / tier * 0.6 + (h2((x + i) >> 1, y) - 0.5) * 1.6;
+      const snowy = d % tier < tier * 0.12 + h2(x + i, 5) * tier * 0.3 && Math.abs(i) > w * (h > 40 ? 0.42 : 0.3) && h2(i >> 1, d >> 1) < 0.8;
+      px(x + i, y, snowy ? SNOW[i > 0 ? 3 : 2] : g[clamp(Math.round(v), 0, 3)]);
+    }
+  }
+  const rows = Math.round(h / 9);
+  for (let k = 1, n = 0; k <= rows; k++) {   // garlands of lights sweep across, each hanging a little lower on one side
+    const d0 = h * 0.93 * k / rows - 3, w = wide(d0) - 1.5, side = k % 2 ? 1 : -1, step = h > 40 ? 6 : 4;
+    for (let i = -w + (k % 3); i <= w; i += step) xbulb(x + i, by - h + d0 - 2 + side * i / w * 2 + 2 * (1 - (i / w) ** 2), inColours(n++ * 2 + k), stage, A, 3);
+  }
+  const star = C('#ffe9a0');
+  for (const [dx, dy] of [[0, -3], [-1, -2], [0, -2], [1, -2], [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1], [-1, 0], [0, 0], [1, 0], [-2, 1], [2, 1]]) if (h > 40 || Math.abs(dx) < 2) px(x + dx, by - h + dy, star, 1);
+  glow(A, x + 0.5, by - h, h * 0.22, h * 0.22, C('#ffd880'), 0.5, { bands: 3, lm: LM, lmI: 0.4 });
+}
+function wreath(x, y, r) {
+  for (let a = 0; a < 40; a++) { const an = a / 40 * TAU; px(x + Math.cos(an) * (r - 1), y + Math.sin(an) * (r - 1), C(a % 3 ? '#1e4636' : '#183630')); }
+  for (let a = 0; a < 24; a++) { const an = a / 24 * TAU; px(x + Math.cos(an) * r, y + Math.sin(an) * r, a % 5 === 0 ? C('#d8382e') : C(a % 2 ? '#2e6046' : '#1e4636')); }
+  px(x, y + r, C('#e8483a')); px(x - 1, y + r + 1, C('#b82a28')); px(x + 1, y + r + 1, C('#b82a28'));
+}
+function snowQuay() {   // snow over the near quay, trodden down to wet bricks along the middle
+  use(Lnear, Mnear);
+  const c = ['#4a5786', '#5b6998', '#6e7dac', '#8492c0'].map(C);
+  const path = x => 325 + 5 * SIN(x * 0.018 + 20) + 2 * SIN(x * 0.05 + 7);
+  for (let x = 0; x < W; x++) {
+    px(x, NQ - 1, SNOW[3]); px(x, NQ, SNOW[3]); px(x, NQ + 1, SNOW[2]); px(x, NQ + 2, SNOW[1]);
+    if (h2(x >> 1, 6) < 0.4) px(x, NQ + 3, SNOW[0]);
+    for (let y = NQ + 4; y < H; y++) {
+      const drift = vnoise(x * 0.03, y * 0.11, 21) * 0.62 + vnoise(x * 0.11, y * 0.3, 22) * 0.38;
+      const d = Math.abs(y - path(x)) / 7 + (vnoise(x * 0.16, y * 0.5, 23) - 0.5) * 1.1;
+      const v = drift * 4.6 - 0.8 + (bay(x, y) - 0.5) * 0.8, s = c[clamp(Math.round(v), 0, 3)];
+      if (d < 0.75) blend(x, y, c[0], 0.3); else if (d < 1.15) blend(x, y, c[1], 0.7); else px(x, y, s);
+      if (d > 1.3 && h2(x * 7, y) < 0.004) px(x, y, SNOW[3]);
+    }
+  }
+  for (const [y0, a] of [[344, 0.03], [349, 0.03]]) for (let x = 0; x < W; x++) {   // a bicycle's tracks
+    const y = Math.round(y0 + 3 * SIN(x * a * 0.5 + y0));
+    px(x, y, c[0]); px(x, y + 1, SNOW[1]);
+  }
+  for (let x = 214, k = 0; x < 600; x += 7, k++) {   // someone walked along the edge
+    const y = 308 + Math.round(2 * SIN(x * 0.03)) + (k % 2) * 3;
+    px(x, y, c[0]); px(x + 1, y, c[0]); px(x + 2, y, c[0]); px(x, y + 1, SNOW[1]); px(x + 1, y + 1, SNOW[1]);
+  }
+  SPEC.fill(0);
+}
+
+// tulips: [shade, petal, light] per colour
+const TULIPS = [['#8a1e2a', '#d6382e', '#ff6a50'], ['#a86a18', '#f0b430', '#ffe078'], ['#8a2a5c', '#e0649a', '#ffa8c4'],
+  ['#46286a', '#8a52b4', '#bc8ae0'], ['#a8461a', '#f07a2c', '#ffae60'], ['#8088ac', '#dcdcec', '#ffffff']].map(r => r.map(C));
+const LEAF_G = ['#16302a', '#2a5636', '#4a8044', '#76a854'].map(C);
+function tulip(x, y, h, k, open) {   // a foreground tulip: a cupped bloom on a stem, with one or two blades
+  const [d, m, l] = TULIPS[k % TULIPS.length], top = y - h;
+  for (let j = 0; j < h - 3; j++) px(x, y - j, j < 3 ? LEAF_G[1] : LEAF_G[2]);
+  const side = h2(x, y) < 0.5 ? 1 : -1, bl = Math.round(h * 0.5);
+  for (let j = 0; j < bl; j++) { px(x + side * (j < 2 ? 1 : 2), y - j, LEAF_G[j > bl - 3 ? 3 : 2]); if (j < bl - 2) px(x - side, y - j, LEAF_G[1]); }
+  const rows = open ? ['l.m.l', 'lmmml', 'dmmml', '.dmm.'] : ['.l.l.', '.mml.', '.dml.', '.dmm.', '..d..'];
+  rows.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] !== '.') px(x - 2 + i, top + j, row[i] === 'l' ? l : row[i] === 'd' ? d : m); });
+}
+function tulipBed(x0, x1, y, h, band, seed) {   // a loose clump: back row first, colours in drifts of `band` pixels
+  const R = rng(seed);
+  for (let row = 0; row < 3; row++) for (let x = x0 + row; x <= x1; x += 4 + Math.floor(R() * 2)) {
+    const k = Math.floor(h2(Math.floor((x - x0) / band), seed) * TULIPS.length);
+    tulip(x, y - 4 + row * 2, h + Math.round((R() - 0.5) * 3), R() < 0.12 ? k + 1 : k, R() < 0.35);
+  }
+}
+function planter(x, y, w, seed) {   // a timber trough of tulips on the edge of the quay
+  tulipBed(x + 3, x + w - 4, y - 5, 11, 12, seed);
+  for (let j = 0; j < 7; j++) for (let i = 0; i < w; i++) {
+    const end = i < 2 || i >= w - 2;
+    px(x + i, y - 6 + j, j === 0 ? C('#7a5640') : end ? C('#3a241e') : j === 3 ? C('#36221e') : C(h2(x + i, j) < 0.1 ? '#4a2e26' : '#583a2e'));
+  }
+  for (let i = -1; i <= w; i++) blend(x + i, y + 1, C('#05060a'), 0.5);
+}
+function tulipCart(x, by) {   // a flower seller's cart: striped awning, buckets of tulips on two steps
+  const wood = C('#5a3a2c'), woodD = C('#38221c'), woodL = C('#7c5640');
+  for (const sx of [x, x + 49]) for (let y = by - 52; y < by - 6; y++) { px(sx, y, woodD); px(sx + 1, y, woodL); }
+  rect(x + 2, by - 30, 47, 22, C('#1a141c'));
+  const row = (y, k0) => { for (let b = 0; b < 5; b++) {
+    const bx = x + 4 + b * 9;
+    for (let i = 0; i < 4; i++) tulip(bx + 1 + i * 2 - (i > 1 ? 1 : 0), y - 3 - (i % 2) * 2, 8, k0 + b, i % 2);
+    rect(bx - 1, y - 4, 8, 5, C('#4a5476')); for (let i = -1; i < 7; i++) px(bx + i, y - 4, C('#7c88ac'));
+  } };
+  row(by - 24, 0); rect(x, by - 23, 51, 3, wood); for (let i = 0; i < 51; i++) px(x + i, by - 23, woodL);
+  row(by - 11, 3); rect(x - 1, by - 10, 53, 5, wood); for (let i = -1; i < 52; i++) { px(x + i, by - 10, woodL); px(x + i, by - 6, woodD); }
+  for (const wx of [x + 10, x + 41]) for (let a = 0; a < 40; a++) { const an = a / 40 * TAU; px(wx + Math.cos(an) * 5, by - 4 + Math.sin(an) * 5, C('#2a1a18')); if (a % 5 === 0) line(wx, by - 4, wx + Math.cos(an) * 4, by - 4 + Math.sin(an) * 4, woodL); }
+  for (let j = 0; j < 9; j++) for (let i = -3 - (j >> 2); i < 54 + (j >> 2); i++) {   // awning
+    const stripe = Math.floor((i + 6) / 5) % 2, c = C(stripe ? '#e8dcd0' : '#c8486c');
+    if (j === 8 && (i + 6) % 5 === 0) continue;
+    px(x + i, by - 60 + j, j < 2 ? mix(c, C('#ffffff'), 0.15) : j > 5 ? mix(c, C('#1a0c1c'), 0.3) : c);
+  }
+}
+function farTulips() {   // on the far side: tubs along the quay and flower boxes on the bridge rail
+  use(Lfront, Mfront);
+  const head = (x, y, k) => { const [d, m, l] = TULIPS[k % TULIPS.length]; px(x, y, l); px(x, y + 1, m); void d; };
+  for (let x = 18; x < W; x += 32) {
+    if (x > BX0 - 14 || FAR_LAMPS.some(l => Math.abs(l - x - 4) < 7) || FAR_TREES.some(t => Math.abs(t - x - 4) < 7) || FAR_BIKES.some(([b]) => x > b - 11 && x < b + 15)) continue;
+    const k = Math.floor(h2(x, 5) * 6);
+    rect(x, 219, 9, 3, C('#5a3a2c')); rect(x, 219, 9, 1, C('#7c5640'));
+    for (let i = 0; i < 9; i++) { px(x + i, 218, LEAF_G[i % 2 + 1]); if (i % 2 === 0) { px(x + i, 217, LEAF_G[2]); head(x + i, 214 + (i >> 1) % 2, k + (i === 4 ? 1 : 0)); } }
+  }
+  for (let x = BX0 + 6; x < BX1 - 8; x += 13) {
+    const k = Math.floor(h2(x, 6) * 6);
+    for (let i = 0; i < 9; i++) {
+      const y = Math.round(deckY(x + i)) - 5;
+      px(x + i, y + 1, C('#4a2e26')); px(x + i, y, LEAF_G[1 + (i & 1)]);
+      if (i % 2 === 0) head(x + i, y - 2 + (i >> 1) % 2, k);
+    }
+  }
+}
+function nearTulips() {
+  use(Lnear, Mnear);
+  for (const [x, w] of [[216, 44], [270, 44], [324, 44], [500, 40], [554, 40]]) planter(x, 307, w, x);
+  tulipCart(82, 344);
+}
 
 /* ---------- distant skyline, Westertoren, side canal ---------- */
 function drawSkyline() {
@@ -694,7 +964,7 @@ function drawSkyline() {
     for (let i = 0; i < w; i++) {
       let t = top;
       if (gable) { const hw = w / 2, d = Math.abs(i + 0.5 - hw); t = top - Math.floor(Math.max(0, hw - d) * 0.8); }
-      for (let y = t; y < ST; y++) px(x + i, y, c, 1);
+      for (let y = t; y < ST; y++) px(x + i, y, SEASON.snow && y === t ? C('#4a5686') : c, 1);
     }
     if (R() < 0.35) rect(x + 2 + Math.floor(R() * (w - 5)), top - 5, 2, 5, c, 1);
     for (let wy = top + 4; wy < 206; wy += 7)
@@ -750,6 +1020,11 @@ function drawTower() {   // a wide brick clock tower with a slate roof (the cont
     for (let x = TX - hw; x <= TX + hw - 1; x++) px(x, y, x >= TX + hw - 2 ? slateL : x <= TX - hw + 1 ? slateD : (y % 3 === 0 && bay(x, y) < 0.4 ? slateD : slate), 1);
   }
   px(TX - 1, 49, slateL, 1); px(TX, 49, slateL, 1);   // small knob on the apex
+  if (SEASON.snow) {
+    snowRoof(TX - 16, TX + 15, p => OWN[p] === OWN_ID);
+    for (const [y, hw] of [[67, 12], [87, 13], [114, 15]]) for (let x = TX - hw; x < TX + hw; x++) if (h2(x >> 1, y) < 0.85) px(x, y, SNOW[2], 1);
+    for (const e of [-1, 1]) stringLights([[TX - 0.5 + e, 52], [TX - 0.5 + e * 12, 66]], 4, inWarm, 'back', Afar);
+  }
 }
 function drawSideCanal() {
   use(Lback, Mback);
@@ -763,7 +1038,7 @@ function drawSideCanal() {
     for (let i = 0; i < w; i++) {
       const d = Math.abs(i + 0.5 - w / 2);
       const t = step ? top - (d < 3 ? 8 : d < 6 ? 4 : 0) : top - Math.floor(Math.max(0, w / 2 - d));
-      for (let y = t; y < ST; y++) px(x + i, y, c, 1);
+      for (let y = t; y < ST; y++) px(x + i, y, SEASON.snow && y < t + 2 ? C(y === t ? '#7482b0' : '#52608e') : c, 1);
     }
     for (let wy = top + 3; wy < 204; wy += 8)
       for (let wx = x + 3; wx < x + w - 3; wx += 4) {
@@ -773,13 +1048,13 @@ function drawSideCanal() {
       }
     x += w;
   }
-  // hazy autumn trees along the side canal
+  // hazy trees along the side canal: foliage, or bare and frosted in winter
   for (let tx = 464; tx < 556; tx += 11 + Math.floor(R() * 6)) {
     const hue = pickHue(R()), cy = 196 + R() * 4;
     for (let y = 186; y < 212; y++) for (let x2 = tx - 7; x2 <= tx + 7; x2++) {
       const d = Math.hypot((x2 - tx) / 7, (y - cy) / 9);
       if (d + (vnoise(x2 * 0.5, y * 0.5, 3) - 0.5) * 0.5 < 1 && h2(x2, y) > 0.15)
-        px(x2, y, mix(RAMPS[hue][y > cy + 2 ? 3 : 2], C('#262a58'), 0.45), 1);
+        px(x2, y, SEASON.snow ? C(h2(x2, y * 3) < 0.4 ? '#66749f' : '#3a4470') : mix(RAMPS[hue][y > cy + 2 ? 3 : 2], C('#262a58'), 0.45), 1);
     }
   }
 }
@@ -907,7 +1182,7 @@ function winState(hi, f, k, h) {
   const sp = SPECIAL[hi + ':' + f + ':' + k];
   if (sp) return sp;
   const floorLit = h3(hi, f, 5) < (h.lit ?? 0.5);
-  const box = f < 2 && h3(hi, f * 11 + k, 61) < 0.26;
+  const box = f < 2 && h3(hi, f * 11 + k, 61) < SEASON.boxes;
   if (h3(hi, f * 7 + k, 17) > (floorLit ? 0.85 : 0.1)) return { lit: false, box };
   const r2 = h3(hi, f, 41), r3 = h3(hi, f * 5 + k, 43);
   const style = r2 < 0.38 ? 'warm' : r2 < 0.58 ? 'gold' : r2 < 0.86 ? 'amber' : 'dim';
@@ -936,6 +1211,24 @@ function litGlass(st, i, j, gw, gh, X, Y) {
 }
 // every house window is registered so a click can switch its light on or off
 const WINDOWS = [];
+// a timber trough on the sill: geraniums and trailing ivy, tulips in spring, holly in winter.
+// Returns the pixels of blooms tall enough to stand in front of the glass, so switching the light leaves them be
+function windowBox(x, y, w, h) {
+  const tall = new Map();
+  const tr = C('#3a2420'), trL = C('#56342a');
+  for (let i = 0; i < w; i++) { px(x + i, y + h + 1, i === w - 1 ? trL : tr); px(x + i, y + h + 2, C('#22141a')); }
+  for (let i = 0; i < w; i++) {
+    const r = h2(x * 5 + i, y);
+    if (SEASON.snow) px(x + i, y + h + 1, r < 0.3 ? C('#d8382e') : r < 0.65 ? C('#2e5a3c') : C('#1e4030'));
+    else if (SEASON.petals) {   // tulips stand up in front of the glass
+      const [, m, l] = TULIPS[(Math.floor(h2(x, y * 3) * 6) + (r < 0.2 ? 1 : 0)) % 6];
+      px(x + i, y + h, LEAF_G[1 + (i & 1)]);
+      if (i % 2 === (x & 1)) { px(x + i, y + h - 1, LEAF_G[2]); [m, l].forEach((c, j) => tall.set((y + h - 2 - j) * W + x + i, c)); }
+    } else px(x + i, y + h, r < 0.4 ? C('#c23a30') : r < 0.55 ? C('#e8603a') : r < 0.8 ? C('#2e4a30') : C('#3e5e36'));
+    if (r > 0.82 && !SEASON.snow) px(x + i, y + h + 3, C('#243a26'));
+  }
+  return tall;
+}
 const pack = c => ((255 << 24) | (Math.round(c[2]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[0])) >>> 0;
 function drawWindow(x, y, w, h, st, m, noLintel) {
   const dyn = !!st.dyn, lit = st.lit || dyn;
@@ -951,15 +1244,8 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
   for (let j = 0; j < h; j++) blend(x - 1, y + j, sh, 0.32);
   for (let i = 0; i <= w + 1; i++) blend(x + i - 1, y + h + 1, sh, 0.4);
   px(x + w, y + h, m.trimL);
-  if (st.box) {   // a flower box on the sill: a timber trough with autumn geraniums and trailing ivy
-    const tr = C('#3a2420'), trL = C('#56342a');
-    for (let i = 0; i < w; i++) { px(x + i, y + h + 1, i === w - 1 ? trL : tr); px(x + i, y + h + 2, C('#22141a')); }
-    for (let i = 0; i < w; i++) {
-      const r = h2(x * 5 + i, y);
-      px(x + i, y + h, r < 0.4 ? C('#c23a30') : r < 0.55 ? C('#e8603a') : r < 0.8 ? C('#2e4a30') : C('#3e5e36'));
-      if (r > 0.82) px(x + i, y + h + 3, C('#243a26'));
-    }
-  }
+  const blooms = st.box ? windowBox(x, y, w, h) : null;
+  if (SEASON.snow) for (let i = -1; i <= w; i++) px(x + i, y + h, SNOW[h2(x + i, y) < 0.65 ? 3 : 2]);   // snow on the sill
   const gx = x + 1, gy = y + 1, gw = w - 2, gh = h - 2;
   const rail = gy + Math.floor(gh * 0.48), mull = gw >= 5 ? gx + Math.floor(gw / 2) : -1;
   // how this window looks when someone switches it on (for windows that start dark)
@@ -975,6 +1261,7 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
       if (!bar) litPix.push([X, Y, litGlass(st, i, j, gw, gh, X, Y), base]);
       continue;
     }
+    if (blooms && blooms.has(Y * W + X)) { px(X, Y, blooms.get(Y * W + X)); continue; }
     // dark glass mirrors the night sky: lighter at the top, a soft diagonal sheen, a deep lower sash
     const upper = j < gh * 0.48, d = (i + j + (x >> 1)) % 9;
     let dc = upper ? (bay(X, Y) < j / (gh * 0.48) ? GLASS_DARK_T : GLASS_SKY) : (bay(X, Y) < 0.75 ? GLASS_DARK_B : GLASS_DARK_T);
@@ -1102,6 +1389,7 @@ function drawHouse(h, hi) {
     for (let k = 0; k < nW; k++) drawWindow(Math.round(x0 + gap * (k + 1) + ww * k), wy, ww, wh, winState(hi, f, k, h), m);
   }
   if (h.shop) SHOPS[h.shop](h); else groundFloor(h, hi);
+  if (SEASON.snow) dressHouse(h, hi);
 }
 
 function groundFloor(h, hi) {
@@ -1386,6 +1674,17 @@ function drawFarStreet() {
       px(x, y, c);
     }
   }
+  if (SEASON.snow) {   // snow on the far street, worn thinner where people walk, and a white lip on the quay
+    const c = ['#46527e', '#5a6896', '#7080ae', '#8c9aca'].map(C);
+    for (let x = 0; x < W; x++) {
+      for (let y = ST + 1; y <= 221; y++) {
+        const v = vnoise(x * 0.06, y * 0.4, 25) * 3.4 + (bay(x, y) - 0.5) * 0.8 - (y === 217 || y === 218 ? 0.9 : 0);
+        px(x, y, c[clamp(Math.round(v), 0, 3)]);
+      }
+      px(x, 222, SNOW[3]); if (h2(x >> 1, 8) < 0.7) px(x, 223, SNOW[2]);
+    }
+    return;
+  }
   // wet reflections of the lamps on the far street
   for (const lx of FAR_LAMPS) for (let y = 215; y <= 221; y++) {
     if (y % 2) px(lx, y, C('#a0703e'), 1);
@@ -1414,6 +1713,7 @@ function drawBridge() {
       px(x, y, c, e < 1 ? 1 : 0);
     }
   }
+  if (SEASON.snow) for (let x = BX0; x <= BX1; x++) { const y = Math.round(deckY(x)); px(x, y, SNOW[3]); px(x, y + 1, SNOW[2]); if (h2(x >> 1, 2) < 0.5) px(x, y + 2, SNOW[1]); }
   // bulbs along the arch ring and the deck ramps
   const bulb = (bx, by) => {
     bx = Math.round(bx); by = Math.round(by);
@@ -1495,15 +1795,25 @@ function leafBlob(cx, cy, r, hue, lightAt, seed, holes = 0.5, base = 1.4) {
 let CUR_TREE = 0;
 const TREE = new Uint8Array(N), TREE_HUE = new Uint8Array(N);
 const FAR_LEAF_SRC = [];
+// in winter the trees are bare: branch ends split into fine twigs, and some branches carry lights
+function twigs(x, y, ang, len, R, bark, depth = 1) {
+  for (const s of [-0.4, 0.45]) {
+    const a = ang + s + (R() - 0.5) * 0.5, l = len * (0.7 + R() * 0.5), x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l;
+    line(x, y, x2, y2, bark[1]);
+    if (depth) twigs(x2, y2, a, len * 0.6, R, bark, depth - 1);
+  }
+}
 function drawFarTree(x) {
   use(Lfront, Mfront);
   const R = rng(x * 31 + 7);
   const bark = [C('#0f0e15'), C('#1a1720'), C('#2a2634')];
   limb(x, 221, x + 1, 178, 3.2, 2.2, bark);
-  const clusters = [];
+  const clusters = [], lit = [];
   const br = (bx, by, ang, len, th, d) => {
     const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
     limb(bx, by, ex, ey, th, th * 0.7, bark);
+    lit.push([[bx, by], [ex, ey]]);
+    if (d === 0 && SEASON.snow) { twigs(ex, ey, ang, 6, R, bark); return; }
     if (d === 0) { clusters.push([ex, ey, 7 + R() * 4]); return; }
     br(ex, ey, ang - 0.3 - R() * 0.35, len * 0.72, th * 0.7, d - 1);
     br(ex, ey, ang + 0.3 + R() * 0.35, len * 0.72, th * 0.7, d - 1);
@@ -1511,6 +1821,11 @@ function drawFarTree(x) {
   br(x + 1, 180, -Math.PI / 2 - 0.55, 15, 2, 2);
   br(x + 1, 180, -Math.PI / 2 + 0.55, 15, 2, 2);
   br(x + 1, 182, -Math.PI / 2, 19, 1.8, 1);
+  if (SEASON.snow) {
+    snowTops(x - 45, 120, x + 45, 200, { p: 0.55 });
+    for (const seg of [[[x, 216], [x + 1, 180]], ...lit]) stringLights(seg, 5, inWarm, 'front', Afar);
+    return;
+  }
   clusters.unshift([x + 1, 166, 12]);
   const lightAt = (px_, py_, nx, ny) => lumA(Afar, px_, py_) * 2.4 * (0.45 + 0.55 * Math.max(0, ny)) + 0.05;
   CUR_TREE = 2;
@@ -1615,6 +1930,21 @@ function drawBoat() {
     rect(x - 2, 246, 5, 3, C('#5a2e24')); px(x - 2, 246, C('#7a4230'));
     leafBlob(x, 241 - (x === 289 ? 3 : 0), x === 289 ? 5 : 3.5, hue, (X, Y, nx, ny) => lumA(Anear, X, Y) * 2 + 0.1, x, 0.15, 1.6);
   }
+  if (SEASON.petals) {
+    for (const [x, k] of [[300, 0], [324, 2], [345, 1], [367, 3], [391, 4]]) {
+      rect(x - 4, 246, 9, 3, C('#5a3a2c')); rect(x - 4, 246, 9, 1, C('#7c5640'));
+      for (let i = -3; i <= 3; i += 3) tulip(x + i, 245, 7 + (i ? 0 : 1), k, i === 0);
+    }
+  }
+  if (SEASON.snow) {
+    for (let x = B.cab0 - 2; x <= B.cab1 + 2; x++) {   // a thick white roof with a few icicles
+      px(x, 248, SNOW[3]); px(x, 249, SNOW[3]); px(x, 250, SNOW[h2(x >> 1, 3) < 0.6 ? 2 : 1]);
+      if (h2(x, 12) < 0.14) { px(x, 251, SNOW[2]); px(x, 252, SNOW[1]); }
+    }
+    wreath(326, 262, 4.5);
+    xmasTree(256, 278, 30, 'boat', Anear);
+    snowTops(B.x0, 225, B.x1, 294, { p: 0.85 });
+  }
   // fairy lights between three posts
   const posts = [272, 340, 409];
   for (const p of posts) for (let y = 239; y < 249; y++) px(p, y, C('#1a1a22'));
@@ -1626,7 +1956,8 @@ function drawBoat() {
       const y = 240 + 5 * (1 - ((x - mid) / half) ** 2);
       px(x, y, C('#1c1a20'));
       if ((x - a) % 5 === 2) {
-        const c = bulbCols[bi++ % 4];
+        const c = SEASON.snow ? inColours(bi++) : bulbCols[bi++ % 4];
+        if (SEASON.snow) { xbulb(x, y + 1, c, 'boat', Anear); continue; }
         px(x, y + 1, c, 1);
         glow(Anear, x + 0.5, y + 1.5, 4, 4, BULB, 0.4, { bands: 2, lm: LM, lmI: 0.3 });
       }
@@ -1715,6 +2046,17 @@ function drawKiwi(kx, gy) {
     const up = !BIRD.has(p - W), dn = !BIRD.has(p + W), lf = !BIRD.has(p - 1), rt = !BIRD.has(p + 1);
     if (!(up || dn || lf || rt)) continue;
     px(p % W, (p / W) | 0, dn || lf ? ramp[0] : ramp[4]);
+  }
+  if (SEASON.snow) {   // snow on the plinth and its back, and a Santa hat
+    for (let x = kx - 20; x <= kx + 22; x++) if (!BIRD.has((PT - 1) * W + x)) { px(x, PT, SNOW[3]); if (h2(x >> 1, 5) < 0.6) px(x, PT + 1, SNOW[2]); }
+    for (const p of BIRD) if (!BIRD.has(p - W) && p % W > kx - 6 && p % W < kx + 18) { px(p % W, (p / W) | 0, SNOW[3]); px(p % W, ((p / W) | 0) + 1, SNOW[2]); }
+    const red = ['#7a1a22', '#b42a2c', '#e0483e'].map(C);
+    for (let i = 0; i <= 26; i++) {   // the cone, folding back over the head
+      const u = i / 26, x = kx - 15 + 15 * u * u + 3 * u, y = PT - 32 - 13 * u + 9 * u * u * u, r = 6.5 * (1 - u) + 1.2;
+      for (let dy = -Math.ceil(r); dy <= 0; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) if (Math.hypot(dx, dy) <= r) px(x + dx, y + dy, red[dx < -r * 0.35 ? 0 : dx > r * 0.3 ? 2 : 1]);
+    }
+    for (let i = -8; i <= 8; i++) for (let j = 0; j < 3; j++) px(kx - 15 + i, PT - 33 + j + Math.round(i * i / 40), SNOW[j === 2 ? 1 : h2(i, j) < 0.3 ? 2 : 3]);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dy) < 2.6) px(kx + 4 + dx, PT - 35 + dy, SNOW[dx + dy > 1 ? 1 : dy < 0 ? 3 : 2]);
   }
   KIWI_DRAW = false;
   // a soft uplight on the statue so it reads at night
@@ -1862,6 +2204,15 @@ function drawBike(bx, gy, dir, frameC, seed) {
   L([15, 8], [17, 1], C('#15161c'));
   const [fx, fy] = P(28, 20); px(fx, fy, C('#c8c0a0'));
 }
+let ELM_LIT = [];
+function lightElm() {
+  use(Lnear, Mnear);
+  for (let y = 112; y < 344; y += 13) {
+    const t = (y - 96) / (H - 96), cx = 30 + (1 - t) * 6, hw = 7 + 11 * t * t * t;
+    stringLights([[cx - hw, y], [cx + hw, y + 6]], 5, inWarm, 'near', Anear);
+  }
+  for (const seg of ELM_LIT) stringLights(seg, 7, inWarm, 'near', Anear);
+}
 function drawElm() {
   use(Lnear, Mnear);
   const R = rng(77);
@@ -1877,10 +2228,12 @@ function drawElm() {
     }
   }
   const bark = [dark, mid, lite], clusters = [];
+  const lit = [];
   const branch = (x, y, ang, len, th, depth) => {
     const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
     limb(x, y, x2, y2, th, th * 0.7, bark);
-    if (depth === 0 || th < 1.2) { clusters.push([x2, y2, 12 + R() * 9]); return; }
+    if (th > 2.2) lit.push([[x, y], [x2, y2]]);
+    if (depth === 0 || th < 1.2) { if (SEASON.snow) twigs(x2, y2, ang, 11, R, bark, 1); clusters.push([x2, y2, 12 + R() * 9]); return; }
     const n = 2 + (R() < 0.4 ? 1 : 0);
     for (let i = 0; i < n; i++) branch(x2, y2, ang + (R() - 0.5) * 1.3, len * (0.62 + R() * 0.2), th * 0.68, depth - 1);
     if (depth < 3 && R() < 0.7) clusters.push([(x + x2) / 2, (y + y2) / 2, 9 + R() * 7]);
@@ -1888,6 +2241,10 @@ function drawElm() {
   branch(34, 104, -1.95, 50, 8, 4);
   branch(37, 108, -0.95, 64, 7, 4);
   branch(38, 128, -0.3, 76, 6, 3);
+  if (SEASON.snow) {   // bare: snow lies along the branches and warm lights wind up the trunk
+    ELM_LIT = lit;
+    return;
+  }
   clusters.push([168, 134, 13], [204, 128, 12], [142, 148, 10], [226, 112, 11], [186, 146, 9], [120, 128, 12]);
   // fill the top-left corner so the canopy frames the scene as one mass
   clusters.push([6, 8, 24], [44, -2, 24], [86, 6, 22], [128, -4, 22], [168, 8, 18], [-6, 46, 22], [30, 40, 18],
@@ -1908,99 +2265,15 @@ function drawElm() {
 }
 
 /* ============================================================
-   BUILD THE STATIC SCENE
+   BUILD THE STATIC SCENE — painted once per season
    ============================================================ */
-drawSkyline();
-OWN_ID = HOUSES.length + 2; drawTower(); OWN_ID = 0;   // the Westertoren opens the personal "about me" card
-const TOWER_L = Lback.slice(0, W * ST * 4), TOWER_OWN = OWN.slice(0, W * ST);   // whole tower, before the side canal hides its base
-drawSideCanal();
-HOUSES.forEach((h, i) => { OWN_ID = i + 1; drawHouse(h, i); OWN_ID = 0; });
-drawFarStreet();
-drawBridge();
-for (const lx of FAR_LAMPS) if (lx !== FAULTY_LAMP) farLampGlow(lx, Afar, LM);
-FAR_TREES.forEach(drawFarTree);
-FAR_LAMPS.forEach(drawFarLamp);
-for (const [bx, d] of FAR_BIKES) drawSmallBike(bx, d, Lfront, Mfront);
-drawBollards();
-drawBridgeRail();
-const L0 = Lback.slice();          // facade colours before lighting, for window-switch deltas
-applyA(Lback, Mback, Afar);
-applyA(Lfront, Mfront, Afar);
-// each static window's glow on the facade, as an exact delta that can be added or removed
-for (const win of WINDOWS) {
-  if (win.dyn) continue;
-  const cx = win.x + win.w / 2, cy = win.y + win.h / 2;
-  glow(TMP, cx, cy, win.w * 0.9 + 3, win.h * 0.6 + 3, WINL, win.hI, { bands: 3, pow: 1.6 });
-  glow(TMP, cx, win.y + win.h + 1, win.w * 0.7, 3, WINL, win.hI, { bands: 2, pow: 1 });
-  const x0 = Math.max(0, Math.floor(cx - win.w - 4)), x1 = Math.min(W - 1, Math.ceil(cx + win.w + 4));
-  const y0 = Math.max(0, Math.floor(cy - win.h - 4)), y1 = Math.min(H - 1, Math.ceil(win.y + win.h + 5));
-  const idx = [], dr = [], dg = [], db = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const p = y * W + x, a = p * 3, r = TMP[a], g = TMP[a + 1], b = TMP[a + 2];
-    TMP[a] = TMP[a + 1] = TMP[a + 2] = 0;
-    if (r + g + b < 0.5 || Mback[p] || !L0[p * 4 + 3]) continue;
-    const i = p * 4;
-    idx.push(i); dr.push(r * (0.55 + L0[i] * 0.0035)); dg.push(g * (0.55 + L0[i + 1] * 0.0035)); db.push(b * (0.55 + L0[i + 2] * 0.0035));
-  }
-  win.halo = { n: idx.length, idx: new Int32Array(idx), r: new Float32Array(dr), g: new Float32Array(dg), b: new Float32Array(db) };
-}
-
-// sky pixels: everything the static layers leave uncovered
-const skyMask = new Uint8Array(N);
-for (let p = 0; p < N; p++) if (!Lback[p * 4 + 3]) skyMask[p] = 1;
-
-drawBoat();
-for (const lx of NEAR_LAMPS) drawNearLamp(lx);
-drawNearStreet();
-drawPuddles();
-drawGroundLeaves();
-drawNearBollard(206, 312); drawNearBollard(420, 309); drawNearBollard(628, 316);
-drawBike(136, 348, 1, C('#1a3236'), 3);
-drawBike(512, 340, 1, C('#101219'), 4);
-drawBike(556, 347, -1, C('#4a1e24'), 5);
-for (const lx of NEAR_LAMPS) drawNearLamp(lx, true);   // redraw so posts sit in front of street and bikes
-drawKiwi(452, 318);
-drawElm();
-applyA(Lboat, Mboat, Anear);
-applyA(Lnear, Mnear, Anear);
-for (let p = 0; p < N; p++) if (SPEC[p] && Lnear[p * 4 + 3]) {   // wet glints on cobbles
-  const a = p * 3, i = p * 4;
-  Lnear[i] += Anear[a] * 0.55; Lnear[i + 1] += Anear[a + 1] * 0.45; Lnear[i + 2] += Anear[a + 2] * 0.3 + 6;
-}
-
-// sky: precompute per-pixel base colour, dither and moon terms
-const skyIdx = [];
-for (let p = 0; p < N; p++) if (skyMask[p] && !Lfront[p * 4 + 3] && !Lboat[p * 4 + 3] && !Lnear[p * 4 + 3]) skyIdx.push(p);
-const SKN = skyIdx.length;
-const SKP = new Int32Array(skyIdx), SKX = new Int16Array(SKN), SKY = new Int16Array(SKN), SKB = new Float32Array(SKN);
-const SKR = new Uint8Array(SKN), SKG = new Uint8Array(SKN), SKBl = new Uint8Array(SKN), SKM = new Float32Array(SKN);
-const SKMD = new Int32Array(SKN).fill(-1);
-for (let j = 0; j < SKN; j++) {
-  const p = SKP[j], x = p % W, y = (p / W) | 0;
-  SKX[j] = x; SKY[j] = y; SKB[j] = bay(x, y);
-  const d = Math.hypot(x + 0.5 - MOON.x, y + 0.5 - MOON.y);
-  const mg = Math.pow(Math.max(0, 1 - d / 70), 2);
-  SKM[j] = mg;
-  let c = skyBase(x, y);
-  const halo = Math.floor(mg * 5 + SKB[j]) / 5;
-  c = mix(c, C('#3a4480'), halo * 0.55);
-  SKR[j] = c[0]; SKG[j] = c[1]; SKBl[j] = c[2];
-  if (d < MOON.r) {
-    // a crisp disc: bright limb on the upper right, a soft shaded edge lower left, and a few fixed maria
-    const u = x + 0.5 - MOON.x, v = y + 0.5 - MOON.y;
-    const maria = Math.hypot(u + 2, v + 1) < 2.1 || Math.hypot(u - 2.2, v - 2.4) < 1.6 || Math.hypot(u - 0.5, v + 3.6) < 1.1;
-    const shade = u + v * 0.8 < -0.4 && d > MOON.r - 1.6;
-    const rim = d > MOON.r - 1.1 && u - v > 0;
-    const mc = rim ? C('#ffffff') : shade ? C('#a8b2dc') : maria ? C('#c4cdee') : C('#eef2ff');
-    SKMD[j] = (mc[0] << 16) | (mc[1] << 8) | mc[2];
-  }
-}
-// fill sky pixels of the back layer so the frame base is opaque
-for (let p = 0; p < N; p++) if (skyMask[p]) { const c = skyBase(p % W, (p / W) | 0), i = p * 4; Lback[i] = c[0]; Lback[i + 1] = c[1]; Lback[i + 2] = c[2]; Lback[i + 3] = 255; }
-
+const BOAT_I = HOUSES.length, TOWER_I = HOUSES.length + 1, KIWI_I = HOUSES.length + 2;   // cards that are not houses
+const HOUSE_PIX = [], skyMask = new Uint8Array(N);
+let TOWER_L, TOWER_OWN, KIWI_BOX, HALO_SPR;
+let SKN, SKP, SKX, SKY, SKB, SKR, SKG, SKBl, SKM, SKMD;
+let IDX_FRONT, IDX_BOAT, IDX_NEAR;
 // opaque pixel lists for fast compositing
 const listOf = L => { const a = []; for (let p = 0; p < N; p++) if (L[p * 4 + 3]) a.push(p); return new Int32Array(a); };
-const IDX_FRONT = listOf(Lfront), IDX_BOAT = listOf(Lboat), IDX_NEAR = listOf(Lnear);
 const U_FRONT = new Uint32Array(Lfront.buffer), U_BOAT = new Uint32Array(Lboat.buffer), U_NEAR = new Uint32Array(Lnear.buffer);
 // the bridge's near face, redrawn over passers-by so they cross behind the parapet
 const IDX_BRIDGE = (() => {
@@ -2010,122 +2283,235 @@ const IDX_BRIDGE = (() => {
 })();
 const U_BACK = new Uint32Array(Lback.buffer);
 
+function paintScene() {
+  drawSkyline();
+  OWN_ID = HOUSES.length + 2; drawTower(); OWN_ID = 0;   // the Westertoren opens the personal "about me" card
+  TOWER_L = Lback.slice(0, W * ST * 4); TOWER_OWN = OWN.slice(0, W * ST);   // whole tower, before the side canal hides its base
+  drawSideCanal();
+  HOUSES.forEach((h, i) => { OWN_ID = i + 1; drawHouse(h, i); OWN_ID = 0; });
+  drawFarStreet();
+  drawBridge();
+  for (const lx of FAR_LAMPS) if (lx !== FAULTY_LAMP) farLampGlow(lx, Afar, LM);
+  FAR_TREES.forEach(x => withSnow(Lfront, Mfront, () => drawFarTree(x), 0, q => { TREE[q] = 2; }));
+  FAR_LAMPS.forEach(drawFarLamp);
+  for (const [bx, d] of FAR_BIKES) drawSmallBike(bx, d, Lfront, Mfront);
+  withSnow(Lfront, Mfront, () => { drawBollards(); drawBridgeRail(); });
+  if (SEASON.petals) farTulips();
+  const L0 = Lback.slice();          // facade colours before lighting, for window-switch deltas
+  applyA(Lback, Mback, Afar);
+  applyA(Lfront, Mfront, Afar);
+  // each static window's glow on the facade, as an exact delta that can be added or removed
+  for (const win of WINDOWS) {
+    if (win.dyn) continue;
+    const cx = win.x + win.w / 2, cy = win.y + win.h / 2;
+    glow(TMP, cx, cy, win.w * 0.9 + 3, win.h * 0.6 + 3, WINL, win.hI, { bands: 3, pow: 1.6 });
+    glow(TMP, cx, win.y + win.h + 1, win.w * 0.7, 3, WINL, win.hI, { bands: 2, pow: 1 });
+    const x0 = Math.max(0, Math.floor(cx - win.w - 4)), x1 = Math.min(W - 1, Math.ceil(cx + win.w + 4));
+    const y0 = Math.max(0, Math.floor(cy - win.h - 4)), y1 = Math.min(H - 1, Math.ceil(win.y + win.h + 5));
+    const idx = [], dr = [], dg = [], db = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = y * W + x, a = p * 3, r = TMP[a], g = TMP[a + 1], b = TMP[a + 2];
+      TMP[a] = TMP[a + 1] = TMP[a + 2] = 0;
+      if (r + g + b < 0.5 || Mback[p] || !L0[p * 4 + 3]) continue;
+      const i = p * 4;
+      idx.push(i); dr.push(r * (0.55 + L0[i] * 0.0035)); dg.push(g * (0.55 + L0[i + 1] * 0.0035)); db.push(b * (0.55 + L0[i + 2] * 0.0035));
+    }
+    win.halo = { n: idx.length, idx: new Int32Array(idx), r: new Float32Array(dr), g: new Float32Array(dg), b: new Float32Array(db) };
+  }
+
+  skyMask.fill(0);   // sky pixels: everything the static layers leave uncovered
+  for (let p = 0; p < N; p++) if (!Lback[p * 4 + 3]) skyMask[p] = 1;
+
+  drawBoat();
+  for (const lx of NEAR_LAMPS) drawNearLamp(lx);
+  drawNearStreet();
+  if (SEASON.snow) snowQuay(); else { drawPuddles(); drawGroundLeaves(); }
+  withSnow(Lnear, Mnear, () => { drawNearBollard(206, 312); drawNearBollard(420, 309); drawNearBollard(628, 316); });
+  withSnow(Lnear, Mnear, () => {
+    drawBike(136, 348, 1, C('#1a3236'), 3);
+    drawBike(512, 340, 1, C('#101219'), 4);
+    drawBike(556, 347, -1, C('#4a1e24'), 5);
+  }, 0.85, null, true);
+  if (SEASON.snow) { use(Lnear, Mnear); xmasTree(104, 344, 82, 'near', Anear); }
+  withSnow(Lnear, Mnear, () => { for (const lx of NEAR_LAMPS) drawNearLamp(lx, true); });   // redraw so posts sit in front of street and bikes
+  if (SEASON.snow) for (const lx of NEAR_LAMPS) wreath(lx, 240, 5);
+  drawKiwi(452, 318);
+  if (SEASON.petals) nearTulips();
+  withSnow(Lnear, Mnear, drawElm, 0.85, null, true);
+  if (SEASON.petals) { use(Lnear, Mnear); tulipBed(8, 76, 358, 13, 14, 5); }
+  if (SEASON.snow) lightElm();
+  applyA(Lboat, Mboat, Anear);
+  applyA(Lnear, Mnear, Anear);
+  for (let p = 0; p < N; p++) if (SPEC[p] && Lnear[p * 4 + 3]) {   // wet glints on cobbles
+    const a = p * 3, i = p * 4;
+    Lnear[i] += Anear[a] * 0.55; Lnear[i + 1] += Anear[a + 1] * 0.45; Lnear[i + 2] += Anear[a + 2] * 0.3 + 6;
+  }
+}
+// sky: precompute per-pixel base colour, dither and moon terms
+function buildSky() {
+  const skyIdx = [];
+  for (let p = 0; p < N; p++) if (skyMask[p] && !Lfront[p * 4 + 3] && !Lboat[p * 4 + 3] && !Lnear[p * 4 + 3]) skyIdx.push(p);
+  SKN = skyIdx.length;
+  SKP = new Int32Array(skyIdx); SKX = new Int16Array(SKN); SKY = new Int16Array(SKN); SKB = new Float32Array(SKN);
+  SKR = new Uint8Array(SKN); SKG = new Uint8Array(SKN); SKBl = new Uint8Array(SKN); SKM = new Float32Array(SKN);
+  SKMD = new Int32Array(SKN).fill(-1);
+  MOON_PIX = [];
+  for (let j = 0; j < SKN; j++) {
+    const p = SKP[j], x = p % W, y = (p / W) | 0;
+    SKX[j] = x; SKY[j] = y; SKB[j] = bay(x, y);
+    const d = Math.hypot(x + 0.5 - MOON.x, y + 0.5 - MOON.y);
+    const mg = Math.pow(Math.max(0, 1 - d / 70), 2);
+    if (d >= MOON.r + 1 && d < MOON.r + 9) MOON_PIX.push([p << 2, d < MOON.r + 2.2 ? 0.9 : 0.3 * (1 - (d - MOON.r) / 9)]);
+    SKM[j] = mg;
+    let c = skyBase(x, y);
+    const halo = Math.floor(mg * 5 + SKB[j]) / 5;
+    c = mix(c, C('#3a4480'), halo * 0.55);
+    SKR[j] = c[0]; SKG[j] = c[1]; SKBl[j] = c[2];
+    if (d < MOON.r) {
+      // a crisp disc: bright limb on the upper right, a soft shaded edge lower left, and a few fixed maria
+      const u = x + 0.5 - MOON.x, v = y + 0.5 - MOON.y;
+      const maria = Math.hypot(u + 2, v + 1) < 2.1 || Math.hypot(u - 2.2, v - 2.4) < 1.6 || Math.hypot(u - 0.5, v + 3.6) < 1.1;
+      const shade = u + v * 0.8 < -0.4 && d > MOON.r - 1.6;
+      const rim = d > MOON.r - 1.1 && u - v > 0;
+      const mc = rim ? C('#ffffff') : shade ? C('#a8b2dc') : maria ? C('#c4cdee') : C('#eef2ff');
+      SKMD[j] = (mc[0] << 16) | (mc[1] << 8) | mc[2];
+    }
+  }
+  // fill sky pixels of the back layer so the frame base is opaque
+  for (let p = 0; p < N; p++) if (skyMask[p]) { const c = skyBase(p % W, (p / W) | 0), i = p * 4; Lback[i] = c[0]; Lback[i + 1] = c[1]; Lback[i + 2] = c[2]; Lback[i + 3] = 255; }
+}
 // per house: its visible pixels, its visible outline, a cut-out snapshot for the project card, and its windows
-const HOUSE_PIX = HOUSES.map((h, hi) => {
-  const id = hi + 1, body = [], edge = [];
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let p = 0; p < N; p++) {
-    if (OWN[p] !== id) continue;
-    const x = p % W, y = (p / W) | 0;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    const i = p << 2;
-    if (Lfront[i + 3] || Lboat[i + 3] || Lnear[i + 3]) continue;
-    body.push(i);
-    if (x === 0 || x === W - 1 || OWN[p - 1] !== id || OWN[p + 1] !== id || OWN[p - W] !== id || OWN[p + W] !== id) edge.push(i);
-  }
-  const snap = document.createElement('canvas');
-  snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
-  const sd = new ImageData(snap.width, snap.height);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const p = y * W + x;
-    if (OWN[p] !== id) continue;
-    const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
-    sd.data[o] = Lback[i]; sd.data[o + 1] = Lback[i + 1]; sd.data[o + 2] = Lback[i + 2]; sd.data[o + 3] = 255;
-  }
-  const wins = WINDOWS.filter(w => OWN[Math.floor(w.y + w.h / 2) * W + Math.floor(w.x + w.w / 2)] === id);
-  const s32 = new Uint32Array(sd.data.buffer);   // the card shows the house with every light on, as it is while open
-  for (const w of wins) for (let j = 0; j < w.glass.length; j++) {
-    const p = w.glass[j], x = p % W;
-    if (x >= x0) s32[((p / W | 0) - y0) * snap.width + (x - x0)] = w.litC[j];
-  }
-  snap.getContext('2d').putImageData(sd, 0, 0);
-  return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins, cx: (x0 + x1) / 2, top: y0 };
-});
-// the houseboat is the "about me" card: same outline, hover sign and cut-out snapshot as a house
-const BOAT_I = HOUSES.length;
-HOUSE_PIX.push((() => {
-  const body = [], edge = [], has = p => p >= 0 && p < N && Lboat[(p << 2) + 3];
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let p = 0; p < N; p++) {
-    if (!has(p)) continue;
-    const x = p % W, y = (p / W) | 0, i = p << 2;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    if (Lnear[i + 3]) continue;
-    body.push(i);
-    if (!has(p - 1) || !has(p + 1) || !has(p - W) || !has(p + W)) edge.push(i);
-  }
-  const snap = document.createElement('canvas');
-  snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
-  const sd = new ImageData(snap.width, snap.height);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const i = (y * W + x) << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
-    if (!Lboat[i + 3]) continue;
-    sd.data[o] = Lboat[i]; sd.data[o + 1] = Lboat[i + 1]; sd.data[o + 2] = Lboat[i + 2]; sd.data[o + 3] = 255;
-  }
-  snap.getContext('2d').putImageData(sd, 0, 0);
-  return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (BOAT.cab0 + BOAT.cab1) / 2, top: y0 };
-})());
-// the Westertoren: outline what is visible now, but snapshot the whole tower as first drawn
-const TOWER_I = HOUSES.length + 1;
-HOUSE_PIX.push((() => {
-  const id = TOWER_I + 1, body = [], edge = [];
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let p = 0; p < TOWER_OWN.length; p++) {
-    if (TOWER_OWN[p] !== id) continue;
-    const x = p % W, y = (p / W) | 0;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    if (OWN[p] !== id) continue;
-    const i = p << 2;
-    if (Lfront[i + 3] || Lboat[i + 3] || Lnear[i + 3]) continue;
-    body.push(i);
-    if (OWN[p - 1] !== id || OWN[p + 1] !== id || OWN[p - W] !== id || OWN[p + W] !== id) edge.push(i);
-  }
-  const snap = document.createElement('canvas');
-  snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
-  const sd = new ImageData(snap.width, snap.height);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const p = y * W + x;
-    if (TOWER_OWN[p] !== id) continue;
-    const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
-    sd.data[o] = TOWER_L[i]; sd.data[o + 1] = TOWER_L[i + 1]; sd.data[o + 2] = TOWER_L[i + 2]; sd.data[o + 3] = 255;
-  }
-  snap.getContext('2d').putImageData(sd, 0, 0);
-  return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (x0 + x1) / 2, top: y0 };
-})());
+function buildCutouts() {
+  HOUSE_PIX.length = 0;
+  HOUSES.forEach((h, hi) => {
+    const id = hi + 1, body = [], edge = [];
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let p = 0; p < N; p++) {
+      if (OWN[p] !== id) continue;
+      const x = p % W, y = (p / W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const i = p << 2;
+      if (Lfront[i + 3] || Lboat[i + 3] || Lnear[i + 3]) continue;
+      body.push(i);
+      if (x === 0 || x === W - 1 || OWN[p - 1] !== id || OWN[p + 1] !== id || OWN[p - W] !== id || OWN[p + W] !== id) edge.push(i);
+    }
+    const snap = document.createElement('canvas');
+    snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
+    const sd = new ImageData(snap.width, snap.height);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = y * W + x;
+      if (OWN[p] !== id) continue;
+      const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
+      sd.data[o] = Lback[i]; sd.data[o + 1] = Lback[i + 1]; sd.data[o + 2] = Lback[i + 2]; sd.data[o + 3] = 255;
+    }
+    const wins = WINDOWS.filter(w => OWN[Math.floor(w.y + w.h / 2) * W + Math.floor(w.x + w.w / 2)] === id);
+    const s32 = new Uint32Array(sd.data.buffer);   // the card shows the house with every light on, as it is while open
+    for (const w of wins) for (let j = 0; j < w.glass.length; j++) {
+      const p = w.glass[j], x = p % W;
+      if (x >= x0) s32[((p / W | 0) - y0) * snap.width + (x - x0)] = w.litC[j];
+    }
+    snap.getContext('2d').putImageData(sd, 0, 0);
+    HOUSE_PIX.push({ body: new Int32Array(body), edge: new Int32Array(edge), snap, wins, cx: (x0 + x1) / 2, top: y0 });
+  });
+  // the houseboat is the "about me" card: same outline, hover sign and cut-out snapshot as a house
+  HOUSE_PIX.push((() => {
+    const body = [], edge = [], has = p => p >= 0 && p < N && Lboat[(p << 2) + 3];
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let p = 0; p < N; p++) {
+      if (!has(p)) continue;
+      const x = p % W, y = (p / W) | 0, i = p << 2;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (Lnear[i + 3]) continue;
+      body.push(i);
+      if (!has(p - 1) || !has(p + 1) || !has(p - W) || !has(p + W)) edge.push(i);
+    }
+    const snap = document.createElement('canvas');
+    snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
+    const sd = new ImageData(snap.width, snap.height);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = (y * W + x) << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
+      if (!Lboat[i + 3]) continue;
+      sd.data[o] = Lboat[i]; sd.data[o + 1] = Lboat[i + 1]; sd.data[o + 2] = Lboat[i + 2]; sd.data[o + 3] = 255;
+    }
+    snap.getContext('2d').putImageData(sd, 0, 0);
+    return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (BOAT.cab0 + BOAT.cab1) / 2, top: y0 };
+  })());
+  // the Westertoren: outline what is visible now, but snapshot the whole tower as first drawn
+  HOUSE_PIX.push((() => {
+    const id = TOWER_I + 1, body = [], edge = [];
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let p = 0; p < TOWER_OWN.length; p++) {
+      if (TOWER_OWN[p] !== id) continue;
+      const x = p % W, y = (p / W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (OWN[p] !== id) continue;
+      const i = p << 2;
+      if (Lfront[i + 3] || Lboat[i + 3] || Lnear[i + 3]) continue;
+      body.push(i);
+      if (OWN[p - 1] !== id || OWN[p + 1] !== id || OWN[p - W] !== id || OWN[p + W] !== id) edge.push(i);
+    }
+    const snap = document.createElement('canvas');
+    snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
+    const sd = new ImageData(snap.width, snap.height);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = y * W + x;
+      if (TOWER_OWN[p] !== id) continue;
+      const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
+      sd.data[o] = TOWER_L[i]; sd.data[o + 1] = TOWER_L[i + 1]; sd.data[o + 2] = TOWER_L[i + 2]; sd.data[o + 3] = 255;
+    }
+    snap.getContext('2d').putImageData(sd, 0, 0);
+    return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (x0 + x1) / 2, top: y0 };
+  })());
 
-// the kiwi: lives on the near layer, so it uses its own mask
-const KIWI_I = HOUSES.length + 2;
-let KIWI_BOX;
-HOUSE_PIX.push((() => {
-  const body = [], edge = [];
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let p = 0; p < N; p++) {
-    if (!KIWIM[p]) continue;
-    const x = p % W, y = (p / W) | 0;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    body.push(p << 2);
-    if (!KIWIM[p - 1] || !KIWIM[p + 1] || !KIWIM[p - W] || !KIWIM[p + W]) edge.push(p << 2);
-  }
-  KIWI_BOX = { x0, y0, x1, y1 };
-  const snap = document.createElement('canvas');
-  snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
-  const sd = new ImageData(snap.width, snap.height);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const p = y * W + x;
-    if (!KIWIM[p]) continue;
-    const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
-    sd.data[o] = Lnear[i]; sd.data[o + 1] = Lnear[i + 1]; sd.data[o + 2] = Lnear[i + 2]; sd.data[o + 3] = 255;
-  }
-  snap.getContext('2d').putImageData(sd, 0, 0);
-  return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (x0 + x1) / 2, top: y0 };
-})());
-
-const HALO_SPR = tmpSprite(false, A => {
-  for (const lx of NEAR_LAMPS) {
-    glow(A, lx + 0.5, NL.y, 74, 66, LAMP, 0.36, { bands: 6, pow: 1.8, lm: LM, lmI: 1.0 });
-    glow(A, lx + 0.5, NL.y, 22, 20, LAMP, 0.45, { bands: 4, pow: 1.5, lm: LM, lmI: 0.8 });
-  }
-});
+  // the kiwi: lives on the near layer, so it uses its own mask
+  HOUSE_PIX.push((() => {
+    const body = [], edge = [];
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let p = 0; p < N; p++) {
+      if (!KIWIM[p]) continue;
+      const x = p % W, y = (p / W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      body.push(p << 2);
+      if (!KIWIM[p - 1] || !KIWIM[p + 1] || !KIWIM[p - W] || !KIWIM[p + W]) edge.push(p << 2);
+    }
+    KIWI_BOX = { x0, y0, x1, y1 };
+    const snap = document.createElement('canvas');
+    snap.width = x1 - x0 + 1; snap.height = y1 - y0 + 1;
+    const sd = new ImageData(snap.width, snap.height);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = y * W + x;
+      if (!KIWIM[p]) continue;
+      const i = p << 2, o = ((y - y0) * snap.width + (x - x0)) << 2;
+      sd.data[o] = Lnear[i]; sd.data[o + 1] = Lnear[i + 1]; sd.data[o + 2] = Lnear[i + 2]; sd.data[o + 3] = 255;
+    }
+    snap.getContext('2d').putImageData(sd, 0, 0);
+    return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (x0 + x1) / 2, top: y0 };
+  })());
+}
+function buildScene(key) {
+  SEASON = SEASONS[key]; RAMPS = SEASON.ramps; RIMS = SEASON.rims;
+  for (const a of [Lback, Lfront, Lboat, Lnear, Mback, Mfront, Mboat, Mnear, OWN, KIWIM, TREE, TREE_HUE, SPEC, PM, Afar, Anear, LM]) a.fill(0);
+  for (const a of [DYN, BULBS, STOOPS, WINDOWS, TWINKLE, FAR_LEAF_SRC, NEAR_LEAF_SRC]) a.length = 0;
+  cloudPalette();
+  paintScene();
+  buildSky();
+  IDX_FRONT = listOf(Lfront); IDX_BOAT = listOf(Lboat); IDX_NEAR = listOf(Lnear);
+  buildCutouts();
+  twinkleSprites();
+  HALO_SPR = tmpSprite(false, A => {
+    for (const lx of NEAR_LAMPS) {
+      glow(A, lx + 0.5, NL.y, 74, 66, LAMP, 0.36, { bands: 6, pow: 1.8, lm: LM, lmI: 1.0 });
+      glow(A, lx + 0.5, NL.y, 22, 20, LAMP, 0.45, { bands: 4, pow: 1.5, lm: LM, lmI: 0.8 });
+    }
+  });
+}
+// ?season=winter picks one for a link; otherwise the visitor's last choice, then the default
+const seasonKey = (() => {
+  let saved = null;
+  try { saved = localStorage.getItem('season'); } catch (e) {}
+  return [new URLSearchParams(location.search).get('season'), saved, DEFAULT_SEASON].find(k => SEASON_KEYS.includes(k));
+})();
+buildScene(seasonKey);
 const haloK = t => 0.96 + 0.04 * tn(t, 0.8, 31);
 
 // vignette
@@ -2334,6 +2720,30 @@ function drawSplashes(t) {
   }
 }
 
+/* ---------- snow: flakes sway down in three depths, following the same density as the rain ---------- */
+function snowLayer(n, size, speed, alpha, seed) {
+  const R = rng(seed), span = H + 20, L = { n, size, alpha, seed, span, k: new Int32Array(n), p: new Float32Array(n), a: new Float32Array(n), w: new Int32Array(n) };
+  for (let i = 0; i < n; i++) {
+    L.k[i] = Math.max(1, Math.round(LOOP * speed * (0.75 + 0.5 * R()) / span)); L.p[i] = R();
+    L.a[i] = 2 + R() * 7; L.w[i] = 6 + Math.floor(R() * 10);   // sway: width in pixels, whole cycles per loop
+  }
+  return L;
+}
+const SNOW_FAR = snowLayer(Math.round(520 * RAIN_MAX), 1, 15, 0.55, 401);
+const SNOW_MID = snowLayer(Math.round(320 * RAIN_MAX), 1, 24, 0.9, 402);
+const SNOW_NEAR = snowLayer(Math.round(110 * RAIN_MAX), 2, 38, 0.85, 403);
+function drawSnow(L, t) {
+  const WW = W + 40;
+  for (let i = 0, n = rainCount(L.n); i < n; i++) {
+    const k = L.k[i], u = t * k / LOOP + L.p[i], c = Math.floor(u), f = u - c, cc = ((c % k) + k) % k;
+    const y = Math.floor(f * L.span - 10), x = Math.floor((h2(L.seed + i, cc) * WW + f * 46 + L.a[i] * SIN(TAU * (L.w[i] * t / LOOP + L.p[i]) + TAU)) % WW) - 20;
+    if (x < VX0 - 2 || x > VX1) continue;
+    const lm = Math.min(1, lightAtF(x, y) * 1.2), r = 196 + 59 * lm, g = 208 + 22 * lm, b = 244 - 60 * lm;
+    fpx(x, y, r, g, b, L.alpha);
+    if (L.size > 1) { fpx(x + 1, y, r, g, b, L.alpha); fpx(x, y + 1, r, g, b, L.alpha * 0.8); fpx(x + 1, y + 1, r, g, b, L.alpha * 0.6); }
+  }
+}
+
 /* ---------- falling leaves ---------- */
 const SHAPES = {
   near: [[[1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 1], [3, 1, 1], [1, 2, 1], [2, 2, 1]],
@@ -2385,7 +2795,7 @@ function leafAt(q, t, near) {
 }
 function drawLeaf(s) {
   if (s.a < 1 && h2(Math.floor(s.x) * 7, Math.floor(s.y)) > s.a) return;
-  const shapes = SHAPES[s.near ? 'near' : 'far'][s.shape], ramp = RAMPS[s.hue];
+  const shapes = SHAPES[s.near && !SEASON.petals ? 'near' : 'far'][s.shape], ramp = SEASON.fall || RAMPS[s.hue];
   const lm = Math.min(1, lightAtF(s.x, s.y));
   let li = s.near ? 4 : 3;
   if (s.phase > 0) li -= 1;
@@ -2398,6 +2808,7 @@ function drawLeaf(s) {
   }
 }
 function drawLeaves(list, t, near, want) {
+  if (SEASON.snow) return;   // bare trees
   for (const q of list) {
     const s = leafAt(q, t, near);
     if (!s.vis) continue;
@@ -2575,13 +2986,13 @@ function shakeTree(sx, sy, near) {
   for (let i = 0; i < n; i++) {
     const x0 = sx + (R() - 0.5) * (near ? 30 : 16), y0 = sy + (R() - 0.5) * (near ? 18 : 10);
     const p = clamp(Math.floor(y0), 0, H - 1) * W + clamp(Math.floor(x0), 0, W - 1);
-    const water = !near && R() < 0.6;
+    const water = !near && R() < 0.6;   // snow melts as soon as it touches the canal
     const b = {
       born: NOW + R() * 0.5, x0, y0, near, water, hue: TREE[p] ? TREE_HUE[p] : pickHue(R()),
       yg: near ? NQ + 6 + R() * 54 : water ? WL + 2 + R() * 16 : ST + 1 + R() * 7,
       vy: near ? 12 + R() * 10 : 7 + R() * 6, vx: near ? 5 + R() * 12 : 3 + R() * 7,
       A: near ? 3 + R() * 6 : 1.5 + R() * 3, w: 1.1 + R() * 1.4, ph: R() * TAU, pop: (R() - 0.5) * 30,
-      rest: near ? 5 + R() * 5 : 7 + R() * 5, drift: 2 + R() * 2, flip: R() < 0.5,
+      rest: water && SEASON.snow ? 0.2 : near ? 5 + R() * 5 : 7 + R() * 5, drift: 2 + R() * 2, flip: R() < 0.5,
     };
     let lo = 0, hi = 90;                 // landing time: y only dips briefly, then falls steadily
     for (let k = 0; k < 32; k++) { const m = (lo + hi) / 2; if (burstY(b, m) < b.yg) lo = m; else hi = m; }
@@ -2662,6 +3073,9 @@ function hitTest(sx, sy) {
     return { kind: 'house', hi, win };
   }
   if (y >= WL && y < NQ) return { kind: 'water', x, y };
+  // at least a fingertip (44 css px) across, however small the scene is drawn
+  const reach = Math.max(MOON.r + 4, 22 * (window.devicePixelRatio || 1) * W / DW);
+  if (Math.hypot(sx - MOON.x, sy - MOON.y) < reach) return { kind: 'moon' };
   return null;
 }
 function interact(hit, e) {
@@ -2672,16 +3086,19 @@ function interact(hit, e) {
   } else if (hit.kind === 'boat') openProject(BOAT_I);
   else if (hit.kind === 'tower') openProject(TOWER_I);
   else if (hit.kind === 'kiwi') openProject(KIWI_I);
+  else if (hit.kind === 'moon') nextSeason();
   else if (hit.kind === 'tree') shakeTree(hit.x, hit.y, hit.near);
   else addRipple(hit.x, hit.y, hit.kind === 'puddle');
 }
-const RAIN_LEVELS = [[1, 'Rain'], [RAIN_MAX, 'Heavy rain'], [0.4, 'Drizzle'], [0, 'Rain off']];
+const RAIN_LEVELS = [1, RAIN_MAX, 0.4, 0];   // each season names them in its `levels`
 let rainLevel = 0;
 function cycleRain() {
   rainLevel = (rainLevel + 1) % RAIN_LEVELS.length;
-  RAIN_F = RAIN_LEVELS[rainLevel][0];
-  toast(RAIN_LEVELS[rainLevel][1]);
+  setRain();
+  toast(SEASON.levels[rainLevel]);
 }
+function setRain() { RAIN_F = RAIN_LEVELS[rainLevel] * SEASON.density; }
+setRain();
 let toastTimer = 0;
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -2705,27 +3122,27 @@ function render(t) {
   composite(IDX_FRONT, U_FRONT);
   stage('front', t);
   drawWater(t);
-  drawRipples(t);
+  if (!SEASON.snow) drawRipples(t);
   drawClickRipples(false);
   drawLeaves(LEAVES_FAR, t, false, 'float');
   drawBursts(false, 'float');
   drawLeaves(LEAVES_FAR, t, false, 'air');
   drawBursts(false, 'air');
-  drawRain(RAIN_FAR, t);
+  if (SEASON.snow) drawSnow(SNOW_FAR, t); else drawRain(RAIN_FAR, t);
   composite(IDX_BOAT, U_BOAT);
   stage('boat', t);
   drawBoatReflection(t);
   drawSmoke(t);
-  drawRain(RAIN_MID, t);
+  if (SEASON.snow) drawSnow(SNOW_MID, t); else drawRain(RAIN_MID, t);
   composite(IDX_NEAR, U_NEAR);
-  drawSplashes(t);
+  if (!SEASON.snow) drawSplashes(t);
   drawClickRipples(true);
   drawSprite(HALO_SPR, haloK(t));
   stage('near', t);
   drawSparks(t);
   drawLeaves(LEAVES_NEAR, t, true, 'air');
   drawBursts(true, 'air');
-  drawRain(RAIN_NEAR, t);
+  if (SEASON.snow) drawSnow(SNOW_NEAR, t); else drawRain(RAIN_NEAR, t);
   for (let y = 0; y < H; y++) for (let p = y * W + VX0, e = y * W + VX1; p <= e; p++) {
     const v = VIG[p];
     if (v === 1) continue;
@@ -2754,6 +3171,14 @@ function resize() {
   DX = DW > cw ? Math.round((cw - DW) * PAN) : Math.floor((cw - DW) / 2); DY = Math.floor((ch - DH) / 2);
   vctx.imageSmoothingEnabled = false;
   vctx.fillStyle = '#05060c'; vctx.fillRect(0, 0, cw, ch);
+  placeMoon(Math.max(0, -DY / s));
+}
+// a wide, short screen crops the top of the sky: hang the moon lower, in the gap beside the clock tower, so it stays in reach
+function placeMoon(cropped) {
+  const y = cropped > 6 ? Math.min(110, Math.round(cropped) + 16) : 34, x = cropped > 6 ? 474 : 434;
+  if (x === MOON.x && y === MOON.y) return;
+  MOON.x = x; MOON.y = y;
+  buildSky();
 }
 addEventListener('resize', resize);
 resize();
@@ -2810,6 +3235,7 @@ const PROJ = PORTFOLIO.map((d, i) => ({
 let HOVER = -1, OPEN = -1;
 function drawHouseFocus() {
   const hi = OPEN >= 0 ? OPEN : HOVER;
+  if (MOON_HOT && OPEN < 0) for (const [i, a] of MOON_PIX) { F[i] += (255 - F[i]) * a; F[i + 1] += (226 - F[i + 1]) * a; F[i + 2] += (160 - F[i + 2]) * a; }
   if (hi < 0) return;
   const hp = HOUSE_PIX[hi], a = OPEN >= 0 ? 0.8 : stillScene.matches ? 0.7 : 0.5 + 0.25 * Math.sin(NOW * 4);
   for (const i of hp.body) { F[i] = F[i] * 1.08 + 6; F[i + 1] = F[i + 1] * 1.08 + 4; F[i + 2] = F[i + 2] * 1.04; }
@@ -2848,6 +3274,7 @@ function measureLabels() {
 function placeLabels() {
   if (!LABEL_SIZE && !measureLabels()) return;
   const dpr = window.devicePixelRatio || 1, boxes = [];
+  moonBtn.style.left = (DX + MOON.x / W * DW) / dpr + 'px'; moonBtn.style.top = (DY + MOON.y / H * DH) / dpr + 'px';
   LABELS.forEach((lb, i) => {
     const hp = HOUSE_PIX[i], [w, h] = LABEL_SIZE[i], x = (DX + hp.cx / W * DW) / dpr, y = (DY + (hp.top - 4) / H * DH) / dpr;
     const off = x < -30 || x > innerWidth + 30;   // building mostly cropped off this screen
@@ -2888,6 +3315,38 @@ function lightHouse(hi, on) {
   }
 }
 
+/* ---------- seasons: each click on the moon turns to the next one ---------- */
+const moonBtn = document.getElementById('moon');
+const nameMoon = key => moonBtn.setAttribute('aria-label', 'Moon: change the season, now ' + SEASONS[key].name.toLowerCase());
+nameMoon(seasonKey);
+moonBtn.addEventListener('click', () => nextSeason());
+moonBtn.addEventListener('focus', () => { MOON_HOT = moonBtn.matches(':focus-visible'); if (canPan() && OPEN < 0) panTo(panToScene(MOON.x), 300); });
+moonBtn.addEventListener('blur', () => { MOON_HOT = false; });
+let wantSeason = seasonKey, turning = 0;
+function setSeason(key) {
+  if (key === wantSeason) return;
+  wantSeason = key;
+  nameMoon(key); toast(SEASONS[key].name);
+  try { localStorage.setItem('season', key); } catch (e) {}
+  const url = new URL(location.href);   // a link that names a season keeps matching what is on screen
+  if (url.searchParams.has('season')) { url.searchParams.set('season', key); history.replaceState(history.state, '', url); }
+  clearTimeout(turning);
+  if (stillScene.matches) { turnSeason(); return; }
+  view.classList.add('turning');
+  turning = setTimeout(() => { turnSeason(); view.classList.remove('turning'); }, 240);
+}
+function turnSeason() {
+  if (LIT_HOUSE >= 0) { lightHouse(LIT_HOUSE, false); LIT_HOUSE = -1; }
+  const was = WINDOWS.map(w => w.dyn ? w.user : w.on);   // the same windows come back in the same order
+  TOGGLED.clear(); BURST.length = CLICK_RIPPLES.length = 0;
+  buildScene(wantSeason);
+  WINDOWS.forEach((w, i) => { if (w.dyn) w.user = was[i]; else setWindow(w, was[i]); });
+  setRain(); syncLights(); updateHint();
+  if (OPEN >= 0) { drawCardHouse(); fitHouse(); } else placeLabels();
+  lastDraw = -1e9;
+}
+const nextSeason = () => setSeason(SEASON_KEYS[(SEASON_KEYS.indexOf(wantSeason) + 1) % SEASON_KEYS.length]);
+
 const pf = document.getElementById('pf'), $ = id => document.getElementById(id);
 const houseCv = $('pf-house'), dots = $('pf-dots');
 PROJ.forEach((pr, i) => {
@@ -2896,6 +3355,11 @@ PROJ.forEach((pr, i) => {
   b.addEventListener('click', () => openProject(i));
   dots.appendChild(b);
 });
+function drawCardHouse() {
+  const snap = HOUSE_PIX[OPEN].snap;
+  houseCv.width = snap.width; houseCv.height = snap.height;   // sizing also clears it
+  houseCv.getContext('2d').drawImage(snap, 0, 0);
+}
 function fitHouse() {
   if (OPEN < 0) return;
   const snap = HOUSE_PIX[OPEN].snap, box = houseCv.parentElement;
@@ -2907,7 +3371,7 @@ function fitHouse() {
   houseCv.style.width = snap.width * s + 'px'; houseCv.style.height = snap.height * s + 'px';
   CARD_PX = s;
 }
-// rain in the card: the same slanted streaks as the street, at the house's pixel size, following the R rain level
+// rain (or snow) in the card: the same slanted streaks as the street, at the house's pixel size, following the R rain level
 let CARD_PX = 3, CARD_DROPS = [], cardRainOn = false;
 const rainCv = $('pf-rain'), rctx = rainCv.getContext('2d');
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2923,7 +3387,13 @@ function cardRain(ts) {
   rctx.clearRect(0, 0, w, h);
   const n = Math.round(CARD_DROPS.length * RAIN_F / RAIN_MAX * 1.4), t = calmMotion.matches ? 0 : ts / 1000;
   for (let i = 0; i < Math.min(n, CARD_DROPS.length); i++) {
-    const d = CARD_DROPS[i], y = (d.y + t * d.v * 60) % (h + 8) - 6, x = Math.floor(d.x - (y + 6) / 4);
+    const d = CARD_DROPS[i];
+    if (SEASON.snow) {
+      rctx.fillStyle = `rgba(214, 226, 255, ${d.a + 0.35})`;
+      rctx.fillRect(Math.floor((d.x + Math.sin(t * d.v + i) * 4) % w), Math.floor((d.y + t * d.v * 9) % (h + 4)) - 2, 1, 1);
+      continue;
+    }
+    const y = (d.y + t * d.v * 60) % (h + 8) - 6, x = Math.floor(d.x - (y + 6) / 4);
     rctx.fillStyle = `rgba(170, 185, 230, ${d.a})`;
     for (let k = 0; k < d.len; k++) rctx.fillRect(x - Math.floor(k / 4), Math.floor(y) + k, 1, 1);
   }
@@ -3021,12 +3491,9 @@ function openProject(hi) {
   $('pf-prev-lbl').textContent = 'No. ' + prev.no; $('pf-next-lbl').textContent = 'No. ' + next.no;
   [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === hi ? 'true' : 'false'));
   }
-  const snap = HOUSE_PIX[hi].snap;
-  houseCv.width = snap.width; houseCv.height = snap.height;
-  const hc = houseCv.getContext('2d');
-  hc.clearRect(0, 0, snap.width, snap.height); hc.drawImage(snap, 0, 0);
+  drawCardHouse();
   pf.querySelectorAll('.pf-body').forEach(b => { b.scrollTop = 0; });
-  labelsEl.hidden = true; LABELS.forEach(lb => lb.classList.remove('hot')); hint.classList.remove('show');
+  labelsEl.hidden = moonBtn.hidden = true; LABELS.forEach(lb => lb.classList.remove('hot')); hint.classList.remove('show');
   if (first) {
     pf.hidden = false;
     startCardRain();
@@ -3041,7 +3508,7 @@ function closeProject() {
   if (OPEN < 0) return;
   const was = OPEN;
   OPEN = -1; HOVER = -1; syncLights();
-  pf.hidden = true; labelsEl.hidden = false;
+  pf.hidden = true; labelsEl.hidden = moonBtn.hidden = false;
   placeLabels();   // the card may have panned the canal, and sizes may still need measuring
   setRoute(-1);
   panArrows();
@@ -3200,9 +3667,10 @@ addEventListener('mousemove', e => {
   if (lb) { hoverHouse(+lb.dataset.hi); return; }
   const hit = e.target === view ? hitAt(e) : null;
   document.body.classList.toggle('hot', !!hit);
+  MOON_HOT = hit?.kind === 'moon' && !touchScreen.matches;   // a tap would leave the ring behind
   hoverHouse(!hit ? -1 : hit.kind === 'house' ? hit.hi : hit.kind === 'boat' ? BOAT_I : hit.kind === 'tower' ? TOWER_I : hit.kind === 'kiwi' ? KIWI_I : -1);
 });
-view.addEventListener('mouseleave', () => hoverHouse(-1));
+view.addEventListener('mouseleave', () => { hoverHouse(-1); MOON_HOT = false; });
 view.addEventListener('click', e => { if (dragged) { dragged = false; return; } interact(hitAt(e), e); });
 view.addEventListener('dblclick', e => { if (!hitAt(e)) toggleFs(); });   // double-click empty sky/street for fullscreen
 addEventListener('keydown', e => {
@@ -3212,18 +3680,22 @@ addEventListener('keydown', e => {
   if (k === 'f') toggleFs();
   else if (k === 'r') cycleRain();
   else if (k === 'l') toggleAllLights();
+  else if (k === 's') nextSeason();
   else if ((k === 'arrowleft' || k === 'arrowright') && canPan()) panTo(PAN + (k === 'arrowleft' ? -0.25 : 0.25), 300);
 });
 document.addEventListener('fullscreenchange', () => hint.classList.remove('show'));
 placeLabels(); document.fonts?.ready.then(() => { LABEL_SIZE = null; placeLabels(); });
 // the hint says what this screen can do: touch, a mouse with canal to pan, or a mouse with the whole canal in view
 function updateHint() {
-  hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Swipe to walk along the canal · Tap a building to open it'
-    : canPan() ? 'Drag or use ← → to walk along the canal · Click a house to open it · L lights · R rain'
-    : 'Click a house to open its project · Shift-click windows · L lights · R rain · F fullscreen';
+  const r = 'L lights · R ' + (SEASON.snow ? 'snow' : 'rain');
+  hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Swipe to walk along the canal · Tap a building to open it · Tap the moon to change season'
+    : canPan() ? 'Drag or use ← → to walk along the canal · Click a house to open it · Click the moon to change season · ' + r
+    : 'Click a house to open its project · Click the moon to change season · Shift-click windows · ' + r + ' · F fullscreen';
 }
 updateHint(); addEventListener('resize', updateHint);
 panArrows();
+// a phone starts just far enough along the canal to have the moon in view
+if (canPan()) setPan(Math.max(PAN, (view.width - (MOON.x + 14) / W * DW) / (view.width - DW)));
 followRoute(); setRoute(OPEN, true);   // open a linked card and tidy ?p= / #slug into the clean address
 wake();
 })();
