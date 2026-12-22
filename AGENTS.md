@@ -6,7 +6,7 @@ This is Thomas Caskey's static portfolio: an interactive pixel-art Amsterdam can
 
 - `index.html` contains the canvas scene, styles, content loader, card rendering, and routing.
 - `404.html` redirects GitHub Pages card URLs back to the entry page with a `?p=slug` parameter.
-- `data/projects.json` contains the eight project cards in house order, left to right.
+- `data/projects.json` contains the six project cards in house order, left to right.
 - `data/about.json` contains the professional About Me content shown by the houseboat.
 - `data/personal.json` contains the personal About Me content shown by the kiwi statue.
 - `data/contact.json` contains the contact content shown by the clock tower.
@@ -19,7 +19,7 @@ Edit the JSON files for portfolio copy, facts, skills, experience, photos, and l
 
 Use UTF-8, two-space indentation, double quotes, and valid JSON without comments or trailing commas. Keep list fields present; use `[]` for an empty list.
 
-The current loader requires exactly eight projects, matching the eight houses. Replace the first "Coming soon" entry when filling the unused slot. Changing the number of projects also requires updating the scene, its house mapping, and the loader's count validation.
+The current loader requires exactly six projects, matching the six houses in `HOUSES` that are not marked `home: true`. Replace the first "Coming soon" entry when filling the unused slot. Changing the number of projects also requires updating the scene, its house mapping, and the loader's count validation.
 
 Preserve existing project slugs to keep shared links working. New slugs must be unique lowercase letters, numbers, and hyphens; `about`, `personal`, and `contact` are reserved. A project's `label` is its short house label, separate from its card `title`.
 

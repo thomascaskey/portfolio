@@ -39,7 +39,7 @@
     "year": "Alphero",
     "accent": "#f0a04a",
     "tagline": "Radio New Zealand's live stations, news and podcasts in one clean, ad-free app.",
-    "summary": "The RNZ app streams RNZ National, Concert and Pacific live, alongside breaking news alerts, live blogs, video, on-demand programmes and podcasts. Listeners can save favourites to My RNZ, build a play queue and download episodes to listen offline, with audio that keeps playing while they use other apps. It is free, with no ads.",
+    "summary": "The RNZ app streams RNZ National, Concert and Pacific live, alongside breaking news alerts, live blogs, video, on-demand programmes and podcasts. Listeners can save favourites to My RNZ, build a play queue and download episodes to listen offline, with audio that keeps playing while they use other apps. It is free, with no ads. I worked on many parts of the app across its updates, including media playback.",
     "role": "iOS development at Alphero",
     "platform": "iPhone, iPad and Android",
     "facts": [
@@ -82,8 +82,8 @@
     "year": "Alphero",
     "accent": "#ffc36a",
     "tagline": "Letting hundreds of thousands of New Zealanders manage their mobile account themselves.",
-    "summary": "2degrees wanted customers to sort out their own accounts instead of calling the contact centre. One native app covers personal, business and multi-account customers: they can check their balance and data, top up, buy add-ons, change plans and pay bills, with playful illustrations and a Kiwi tone of voice. It beat every KPI set for it, and in-app sales became one of 2degrees' best sales channels.",
-    "role": "iOS development at Alphero",
+    "summary": "2degrees wanted customers to sort out their own accounts instead of calling the contact centre. One native app covers personal, business and multi-account customers: they can check their balance and data, top up, buy add-ons, change plans and pay bills, with playful illustrations and a Kiwi tone of voice. It beat every KPI set for it, and in-app sales became one of 2degrees' best sales channels. I led feature development after the initial launch.",
+    "role": "Led feature development after launch, at Alphero",
     "platform": "iOS and Android",
     "facts": [
       [
@@ -133,8 +133,8 @@
     "year": "Alphero",
     "accent": "#f79a3c",
     "tagline": "New Zealand's free-to-air broadcaster, live and on demand for over two million people.",
-    "summary": "TVNZ+ streams TVNZ's channels live and its shows on demand, and 1News brings breaking news, video and alerts. 1News is built from modular components driven by the backend, so editors can put together an article without a developer. Behind both apps sat video streaming, digital rights, advertising and more than ten third-party platforms and SDKs, including Brightcove, Segment and Nielsen, which took steady proactive maintenance.",
-    "role": "iOS development at Alphero",
+    "summary": "TVNZ+ streams TVNZ's channels live and its shows on demand, and 1News brings breaking news, video and alerts. 1News is built from modular components driven by the backend, so editors can put together an article without a developer. Behind both apps sat video streaming, digital rights, advertising and more than ten third-party platforms and SDKs, including Brightcove, Segment and Nielsen, which took steady proactive maintenance. I worked on ads and media for TVNZ+ on Apple TV, and led the iOS side of 1News.",
+    "role": "iOS lead for 1News and Apple TV developer for TVNZ+, at Alphero",
     "platform": "iOS, Apple TV, Android, Android TV, Chromecast and web",
     "facts": [
       [
@@ -165,99 +165,6 @@
     ],
     "label": "TVNZ+ and 1News",
     "slug": "tvnz"
-  },
-  {
-    "title": "The Co-operative Bank",
-    "placeholder": false,
-    "kind": "Mobile banking app",
-    "year": "Alphero",
-    "accent": "#6fb8c8",
-    "tagline": "Everyday mobile banking for The Co-operative Bank, New Zealand's customer-owned bank.",
-    "summary": "The app puts everyday banking on the phone: checking balances, making payments and transfers, managing cards and tracking savings goals. Quick Access shows chosen balances and moves money between accounts without logging in. Customers can nickname their accounts, add colours and background photos, and set alerts for balances and payments.",
-    "role": "iOS development at Alphero",
-    "platform": "iOS and Android",
-    "facts": [
-      [
-        "Client",
-        "The Co-operative Bank, New Zealand"
-      ],
-      [
-        "Recognition",
-        "Webby Honoree 2016, Financial Services and Banking"
-      ]
-    ],
-    "stack": [
-      "Swift",
-      "Mobile banking",
-      "Security"
-    ],
-    "links": [
-      [
-        "App Store",
-        "https://apps.apple.com/nz/app/id897754041"
-      ],
-      [
-        "Best Awards",
-        "https://bestawards.co.nz/digital/digital-products/alphero/the-co-operative-bank-mobile-banking/"
-      ],
-      [
-        "Webby Awards",
-        "https://winners.webbyawards.com/2016/apps-software/general-apps/financial-services-banking/161311/co-op-mobile-banking"
-      ]
-    ],
-    "label": "Co-op Bank",
-    "slug": "co-operative-bank"
-  },
-  {
-    "title": "Drive Go",
-    "placeholder": false,
-    "kind": "Learn-to-drive app",
-    "year": "2019",
-    "accent": "#d6a236",
-    "tagline": "New Zealand's first learn-to-drive app, built to make roads safer.",
-    "summary": "Built for NZ Transport Agency Waka Kotahi with ACC and the Ministry of Education, Drive Go takes learner drivers from their first lesson to the restricted licence test. It tracks practice drives with GPS, recommends what to practise next, and gives parents and coaches tips for useful feedback. Machine learning scans the driver licence. A 2022 redesign, shaped with young male drivers, added a road-shaped path, city and rural routes, and playful award badges.",
-    "role": "iOS development at Alphero",
-    "platform": "iOS and Android",
-    "facts": [
-      [
-        "Launched",
-        "July 2019"
-      ],
-      [
-        "Downloads",
-        "More than 100,000 on Android alone"
-      ],
-      [
-        "Road safety",
-        "Young people who use the Drive programme are 24% less likely to make a motor injury claim"
-      ],
-      [
-        "Awards",
-        "Best Awards Gold and Good Design Gold"
-      ]
-    ],
-    "stack": [
-      "Swift",
-      "Gamification",
-      "Lottie",
-      "ML licence scanning"
-    ],
-    "links": [
-      [
-        "App Store",
-        "https://apps.apple.com/nz/app/drive-go/id1449623791"
-      ],
-      [
-        "Case study",
-        "https://www.alphero.com/case-studies/drive-go-app-case-study"
-      ],
-      [
-        "Good Design Award",
-        "https://good-design.org/projects/drive-go/"
-      ]
-    ],
-    "label": "Drive Go",
-    "slug": "drive-go"
   },
   {
     "title": "Sharesies",

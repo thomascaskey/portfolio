@@ -436,7 +436,7 @@ function validateContent(projects, about, personal, contact) {
       throw new Error(file + '.json: ' + key + ' must be an array of ' + (width ? width + (max > width ? ' to ' + max : '') + '-string arrays.' : 'strings.'));
     }
   };
-  if (!Array.isArray(projects) || projects.length !== 8) throw new Error('projects.json must contain eight projects, one per canal house.');
+  if (!Array.isArray(projects) || projects.length !== 6) throw new Error('projects.json must contain six projects, one per project house.');
   const slugs = new Set(['about', 'personal', 'contact']);
   projects.forEach((project, i) => {
     object(project, 'projects');
@@ -802,16 +802,17 @@ function mat(name) {
   const m = MATS[name];
   return { base: C(m[0]), dark: C(m[1]), lite: C(m[2]), brick: m[3], trim: C(m[4]), trimL: mix(C(m[4]), C('#9aa4c4'), 0.4), trimD: mix(C(m[4]), C(m[1]), 0.5), frame: C(m[5]) };
 }
-const HOUSES = [   // 8 houses, each with a shopfront for its app; the Goodnotes school stands past the bridge and nothing touches the bridge
+const HOUSES = [   // 8 houses: 6 open project cards, and the 2 marked home are plain neighbours with no card; the Goodnotes school stands past the bridge and nothing touches the bridge
   { x: -8,  w: 78, fl: 4, fh: 25, gable: 'step', g: 34, m: 'brickR', steps: 3, lit: 0.45 },
   { x: 70,  w: 54, fl: 5, fh: 22, gable: 'bell', g: 28, m: 'cream', shop: 'records', lit: 0.6 },
   { x: 124, w: 72, fl: 3, fh: 26, gable: 'cornice', g: 5, m: 'black', chimney: 182, shop: 'phones', lit: 0.35 },
   { x: 196, w: 60, fl: 4, fh: 23, gable: 'neck', g: 32, m: 'brickB', shop: 'news', lit: 0.55 },
-  { x: 256, w: 60, fl: 3, fh: 28, gable: 'pediment', g: 14, m: 'gray', shop: 'bank', lit: 0.55 },
-  { x: 316, w: 54, fl: 4, fh: 25, gable: 'bell', g: 26, m: 'green', shop: 'garage', lit: 0.45 },
+  { x: 256, w: 60, fl: 3, fh: 28, gable: 'pediment', g: 14, m: 'gray', home: true, lit: 0.55 },
+  { x: 316, w: 54, fl: 4, fh: 25, gable: 'bell', g: 26, m: 'green', home: true, lit: 0.45 },
   { x: 370, w: 84, fl: 3, fh: 24, gable: 'cornice', g: 5, m: 'brickR', chimney: 440, shop: 'beurs', lit: 0.55 },
   { x: 572, w: 62, fl: 4, fh: 28, gable: 'step', g: 32, m: 'brickB', steps: 3, shop: 'school', lit: 0.6 },
 ];
+const PROJECT_HOUSES = HOUSES.filter(h => !h.home);   // in the same order as data/projects.json
 const SPECIAL = {
   '1:3:1': { dyn: 'cat', style: 'warm' },
   '7:1:2': { dyn: 'tv', style: 'tv' },
@@ -1223,40 +1224,6 @@ function drawNews(h) {
   rect(bx, 208, 4, 1, C('#b02a2a')); rect(bx, 210, 3, 1, C('#4a4a52'));
   glow(Afar, (wx0 + wx1) / 2, 205, 24, 16, WINL, 0.4, { bands: 4, pow: 1.5, lm: LM, lmI: 0.5 });
 }
-// Drive Go: a plain canal house with a front door and an open garage, a car parked inside seen from the back
-function drawGarage(h) {
-  const m = h.mc, x0 = h.x, w = h.w, G = LIT.warm;
-  // front door with fanlight and stoop on the left
-  const dx = x0 + 4, dw = 7;
-  rect(dx - 1, 186, dw + 2, 24, m.trim);
-  for (let i = 0; i < dw; i++) for (let j = 0; j < 3; j++) px(dx + i, 187 + j, (i % 2 === 1 && j > 0) ? m.trim : (j === 0 ? C('#e89a48') : C('#ffc46a')), 1);
-  glow(Afar, dx + dw / 2, 188.5, 8, 5, WINL, 0.28, { bands: 3, lm: LM, lmI: 0.25 });
-  const doorC = C('#1f2c2a'), panel = mix(doorC, C('#000000'), 0.35);
-  rect(dx, 191, dw, 19, doorC);
-  for (let j = 193; j < 208; j++) { px(dx + 1, j, panel); px(dx + dw - 2, j, panel); }
-  px(dx + dw - 2, 200, C('#b08a50'));
-  for (let j = 0; j < 4; j++) rect(dx - 2 - j, 210 + j, dw + 4 + 2 * j, 1, j === 0 ? m.trimL : m.trim);
-  STOOPS.push({ x: dx - 5, w: dw + 10 });
-  // garage opening: stone frame, roller door rolled up, warm light inside
-  const gx0 = dx + dw + 6, gx1 = x0 + w - 4, gy0 = 190;
-  for (let x = gx0 - 2; x <= gx1 + 2; x++) { px(x, gy0 - 2, m.trimL); px(x, gy0 - 1, m.trim); }
-  for (let y = gy0; y < ST; y++) { px(gx0 - 2, y, m.trim); px(gx0 - 1, y, m.trimD); px(gx1 + 1, y, m.trimD); px(gx1 + 2, y, m.trim); }
-  litBox(gx0, gx1, gy0, ST - 1, G, 1.2);
-  for (let y = gy0; y <= gy0 + 3; y++) for (let x = gx0; x <= gx1; x++) px(x, y, y === gy0 + 3 ? C('#20242e') : (y & 1) ? C('#4a5266') : C('#3a4256'));
-  for (let x = gx0 + 2; x <= gx1 - 2; x += 5) { px(x, gy0 + 6, C('#3a2a1e'), 1); px(x + 1, gy0 + 6, C('#3a2a1e'), 1); px(x, gy0 + 7, C('#5a3a22'), 1); }   // shelf with tins
-  for (let x = gx0 + 1; x < gx1; x++) px(x, gy0 + 8, C('#2a1e18'), 1);
-  // the car, from the back: roof, rear window, body, tail lights, plate, tyres
-  const cx = Math.round((gx0 + gx1) / 2), car = C('#2a3a6a'), carL = C('#3a4e88'), carD = C('#1a2444');
-  for (let y = 197; y <= 202; y++) { const hw = y === 197 ? 6 : y === 198 ? 8 : 9; for (let x = cx - hw; x < cx + hw; x++) px(x, y, y === 197 ? carL : (y >= 199 && y <= 201 && x > cx - hw && x < cx + hw - 1) ? (x - cx === y - 203 ? C('#4a5a78') : C('#141a28')) : car, 1); }
-  for (let y = 203; y <= 209; y++) for (let x = cx - 12; x < cx + 12; x++) px(x, y, y === 203 ? carL : x === cx - 12 ? carD : y === 209 ? carD : car, 1);
-  for (const lx of [cx - 12, cx + 9]) { rect(lx, 204, 3, 2, C('#ff3a2a'), 1); px(lx + (lx < cx ? 0 : 2), 204, C('#ffb0a0'), 1); glow(Afar, lx + 1.5, 205, 5, 3, C('#ff3a2a'), 0.35, { bands: 2 }); }
-  rect(cx - 4, 206, 8, 2, C('#e8c23a'), 1); px(cx - 2, 206, C('#2a2410'), 1); px(cx + 1, 207, C('#2a2410'), 1);   // Dutch yellow plate
-  rect(cx - 12, 210, 24, 1, C('#16161c'), 1);
-  for (const tx of [cx - 11, cx + 7]) rect(tx, 211, 4, 3, C('#0c0c10'), 1);
-  rect(cx - 7, 211, 14, 1, C('#1a140e'), 1);
-  glow(Afar, (gx0 + gx1) / 2, 204, 22, 12, WINL, 0.35, { bands: 4, pow: 1.4, lm: LM, lmI: 0.5 });
-  glow(Afar, (gx0 + gx1) / 2, 216, 22, 4, WINL, 0.3, { bands: 3, lm: LM, lmI: 0.3 });
-}
 // Sharesies: the stock exchange, after Berlage's Beurs on the Damrak: brick, stone bands, round arches, a corner tower and a ticker
 function drawBeurs(h) {
   const x0 = h.x, w = h.w, m = h.mc, G = LIT.gold;
@@ -1318,41 +1285,7 @@ function drawSchool(h) {
   STOOPS.push({ x: dx - 3, w: 18 });
   glow(Afar, (wx0 + wx1) / 2, 203, 26, 20, WINL, 0.45, { bands: 4, pow: 1.5, lm: LM, lmI: 0.6 });
 }
-// The Co-operative Bank: a stone bank with columns, an engraved name and a lit doorway
-function drawBank(h) {
-  const x0 = h.x, w = h.w, m = h.mc;
-  const stone = mix(m.base, C('#8a90b0'), 0.35), stoneL = mix(m.base, C('#b0b6d0'), 0.5), stoneD = mix(m.base, C('#14172a'), 0.35);
-  rect(x0 + 1, 184, w - 2, 30, stoneD);
-  // entablature with the name cut into it
-  rect(x0 + 1, 184, w - 2, 7, stone);
-  for (let x = x0; x < x0 + w; x++) { px(x, 184, stoneL); px(x, 190, stoneD); }
-  sign('BANK', x0 + w / 2, 185, C('#e2c070'), 1);
-  // tall lit windows between the columns, and the big door in the middle
-  const cx = x0 + Math.floor(w / 2), cols = [x0 + 3, cx - 10, cx + 7, x0 + w - 7];
-  const G = LIT.gold;
-  const win = (wx0, wx1) => {
-    for (let y = 194; y <= 207; y++) for (let x = wx0; x <= wx1; x++) {
-      const v = (y - 194) / 13 * 2 + 0.6 + (bay(x, y) - 0.5);
-      px(x, y, (x === Math.round((wx0 + wx1) / 2) || y === 200) ? C('#3a2c22') : G[clamp(Math.round(v), 0, 3)], 1);
-    }
-    glow(Afar, (wx0 + wx1) / 2, 201, 9, 9, WINL, 0.2, { bands: 3, lm: LM, lmI: 0.3 });
-  };
-  win(x0 + 8, cx - 11); win(cx + 11, x0 + w - 9);
-  // door with a fanlight
-  rect(cx - 6, 193, 12, 18, C('#1c1612'));
-  for (let y = 196; y <= 210; y++) for (let x = cx - 5; x <= cx + 4; x++) px(x, y, x === cx - 1 || x === cx ? C('#2a1e14') : C('#5a3c22'));
-  for (let dy = 0; dy <= 2; dy++) for (let x = cx - 5 + dy; x <= cx + 4 - dy; x++) px(x, 195 - dy, G[2 - Math.min(dy, 1)], 1);
-  px(cx - 2, 204, C('#d0a858')); px(cx + 1, 204, C('#d0a858'));
-  glow(Afar, cx, 200, 14, 14, WINL, 0.3, { bands: 3, lm: LM, lmI: 0.4 });
-  // columns with capitals and bases
-  for (const cx of cols) {
-    rect(cx - 1, 191, 6, 2, stoneL); rect(cx - 1, 209, 6, 2, stone);
-    for (let y = 193; y < 209; y++) { px(cx, y, stoneD); px(cx + 1, y, stoneL); px(cx + 2, y, stone); px(cx + 3, y, stoneD); }
-  }
-  // broad steps
-  for (let j = 0; j < 3; j++) rect(x0 + 2 - j * 2, 211 + j, w - 4 + j * 4, 1, j === 0 ? stoneL : stone);
-}
-const SHOPS = { bank: drawBank, records: drawRecords, phones: drawPhones, news: drawNews, garage: drawGarage, beurs: drawBeurs, school: drawSchool };
+const SHOPS = { records: drawRecords, phones: drawPhones, news: drawNews, beurs: drawBeurs, school: drawSchool };
 
 
 /* ============================================================
@@ -1912,10 +1845,10 @@ function drawElm() {
    BUILD THE STATIC SCENE
    ============================================================ */
 drawSkyline();
-OWN_ID = HOUSES.length + 2; drawTower(); OWN_ID = 0;   // the Westertoren opens the personal "about me" card
+OWN_ID = PROJECT_HOUSES.length + 2; drawTower(); OWN_ID = 0;   // the Westertoren opens the personal "about me" card
 const TOWER_L = Lback.slice(0, W * ST * 4), TOWER_OWN = OWN.slice(0, W * ST);   // whole tower, before the side canal hides its base
 drawSideCanal();
-HOUSES.forEach((h, i) => { OWN_ID = i + 1; drawHouse(h, i); OWN_ID = 0; });
+HOUSES.forEach((h, i) => { OWN_ID = PROJECT_HOUSES.indexOf(h) + 1; drawHouse(h, i); OWN_ID = 0; });
 drawFarStreet();
 drawBridge();
 for (const lx of FAR_LAMPS) if (lx !== FAULTY_LAMP) farLampGlow(lx, Afar, LM);
@@ -2012,7 +1945,7 @@ const IDX_BRIDGE = (() => {
 const U_BACK = new Uint32Array(Lback.buffer);
 
 // per house: its visible pixels, its visible outline, a cut-out snapshot for the project card, and its windows
-const HOUSE_PIX = HOUSES.map((h, hi) => {
+const HOUSE_PIX = PROJECT_HOUSES.map((h, hi) => {
   const id = hi + 1, body = [], edge = [];
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let p = 0; p < N; p++) {
@@ -2043,7 +1976,7 @@ const HOUSE_PIX = HOUSES.map((h, hi) => {
   return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins, cx: (x0 + x1) / 2, top: y0 };
 });
 // the houseboat is the "about me" card: same outline, hover sign and cut-out snapshot as a house
-const BOAT_I = HOUSES.length;
+const BOAT_I = PROJECT_HOUSES.length;
 HOUSE_PIX.push((() => {
   const body = [], edge = [], has = p => p >= 0 && p < N && Lboat[(p << 2) + 3];
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -2067,7 +2000,7 @@ HOUSE_PIX.push((() => {
   return { body: new Int32Array(body), edge: new Int32Array(edge), snap, wins: [], cx: (BOAT.cab0 + BOAT.cab1) / 2, top: y0 };
 })());
 // the Westertoren: outline what is visible now, but snapshot the whole tower as first drawn
-const TOWER_I = HOUSES.length + 1;
+const TOWER_I = PROJECT_HOUSES.length + 1;
 HOUSE_PIX.push((() => {
   const id = TOWER_I + 1, body = [], edge = [];
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -2095,7 +2028,7 @@ HOUSE_PIX.push((() => {
 })());
 
 // the kiwi: lives on the near layer, so it uses its own mask
-const KIWI_I = HOUSES.length + 2;
+const KIWI_I = PROJECT_HOUSES.length + 2;
 let KIWI_BOX;
 HOUSE_PIX.push((() => {
   const body = [], edge = [];
@@ -2795,7 +2728,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* ============================================================
-   PORTFOLIO — every canal house opens its own project card.
+   PORTFOLIO — each project house opens its own card.
    The houseboat opens an "about me" card in the same frame.
    Selecting a house (hover, or its open card) turns all its lights on
    and outlines it; they go back as they were once it is deselected.
@@ -3052,7 +2985,7 @@ function closeProject() {
   if (lb && !lb.hidden) lb.focus({ preventScroll: true });
 }
 pf.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeProject(); });
-const stepCard = d => openProject(isAbout(OPEN) ? aboutStep(OPEN, d) : OPEN + d);   // next/previous card in the open card's group
+const stepCard = d => openProject(isAbout(OPEN) ? aboutStep(OPEN, d) : (OPEN + d + PROJ.length) % PROJ.length);   // next/previous card in the open card's group
 $('pf-prev').addEventListener('click', () => stepCard(-1));
 $('pf-next').addEventListener('click', () => stepCard(1));
 // touch: a quick sideways swipe on the card flips to the next or previous one; vertical swipes still scroll
