@@ -83,3 +83,7 @@ A `mailto:` link adds a Copy button and an Email me button. An empty link is pla
 ## Links
 
 Every card has its own address: `/rnz`, `/2degrees`, `/tvnz`, `/co-operative-bank`, `/drive-go`, `/sharesies`, `/goodnotes`, `/coming-soon-1`, plus `/about`, `/personal` and `/contact`. Opening a link opens that card, and opening, switching or closing cards updates the address, so the back button works. On GitHub Pages, `404.html` sends a direct visit like `/portfolio/sharesies` back to the page. Include the `data/` directory when deploying. Local servers without the GitHub Pages redirect can open cards using `/?p=sharesies` or `/#sharesies`.
+
+## Sharing picture
+
+`share.png` is the picture chat apps and social sites show when someone shares a link to the site. It is a 1280×672 shot of the canal. The `og:image` tag in `index.html` points to it by its full address, `https://thomascaskey.github.io/portfolio/share.png`, so update that tag if the site moves. Sites keep an old picture for a while; give a new one a new file name to show it right away.
