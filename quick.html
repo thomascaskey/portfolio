@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thomas Caskey · Quick view</title>
+<meta name="description" content="Thomas Caskey, Lead Software Engineer for iOS in Amsterdam: experience, selected work, skills and contact details on one page.">
+<meta name="theme-color" content="#0b0e20">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Thomas Caskey · Quick view">
+<meta property="og:description" content="Experience, selected work, skills and contact details on one page.">
+<meta property="og:image" content="https://thomascaskey.github.io/portfolio/share.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b0e20'/%3E%3Cpath fill='%23412c36' d='M3 6h10v10H3z'/%3E%3Cpath fill='%23412c36' d='M5 4h6v2H5zM7 2h2v2H7z'/%3E%3Cpath fill='%23ffc36a' d='M5 7h2v2H5zM9 7h2v2H9zM5 11h2v2H5z'/%3E%3Cpath fill='%23262c52' d='M9 11h2v2H9z'/%3E%3Cpath fill='%23f0a04a' d='M7 13h2v3H7z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0b0e20; --ink2: #121738; --line: #3d4579; --text: #ece6f6; --muted: #9aa0c4;
+    --amber: #f0a04a; --amber-hi: #ffc36a;
+    --pixel: 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0; color: var(--text); font: 16px/1.6 system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, var(--ink2), var(--ink) 480px);
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  a { color: var(--amber-hi); text-underline-offset: 3px; }
+  a:hover { color: #fff2c4; }
+  a:focus-visible { outline: 2px solid var(--amber-hi); outline-offset: 3px; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 36px; font: 600 13px/1 var(--pixel); letter-spacing: .04em; }
+  .top a { text-decoration: none; padding: 8px 10px 7px; background: rgba(8, 10, 24, .74); box-shadow: 0 0 0 1px var(--line); color: #ded6ee; }
+  .top a:hover { box-shadow: 0 0 0 2px var(--amber-hi); color: #fff2c4; }
+  .top a b { color: var(--amber); font-weight: 600; }
+  .top span { color: var(--muted); }
+
+  h1 { font: 600 clamp(32px, 7vw, 44px)/1.1 var(--pixel); margin: 0; letter-spacing: .01em; }
+  .role { margin: 8px 0 0; font: 600 18px/1.3 var(--pixel); color: var(--amber); letter-spacing: .03em; }
+  .tagline { margin: 16px 0 0; font-size: 18px; color: #d8d2ea; max-width: 40em; }
+  .contact { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 18px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 15px; }
+  .contact li span { color: var(--muted); margin-right: 6px; }
+
+  section { margin-top: 44px; }
+  h2 {
+    font: 600 14px/1 var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 18px; padding-bottom: 10px; border-bottom: 2px solid var(--line);
+  }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+
+  .entry { margin: 0 0 26px; }
+  .entry:last-child { margin-bottom: 0; }
+  .entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; }
+  h3 { margin: 0; font-size: 18px; line-height: 1.35; }
+  h3 .at { color: var(--muted); font-weight: 400; }
+  .when { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .entry p { margin: 6px 0 0; }
+  .sub { color: var(--muted); font-size: 15px; }
+  .entry ul.points { margin: 8px 0 0; padding-left: 20px; }
+  .entry ul.points li { margin: 2px 0; }
+  .entry ul.points b { font-weight: 600; color: #d8d2ea; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 15px; }
+  .see { color: var(--muted); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .chips li { font-size: 14px; padding: 3px 10px; background: rgba(61, 69, 121, .35); box-shadow: inset 0 0 0 1px var(--line); }
+
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 2px solid var(--line); color: var(--muted); font-size: 15px; }
+  #status { color: #f2e2c4; background: var(--ink2); box-shadow: 0 0 0 2px var(--line); padding: 12px 16px; }
+  #status[hidden], #page[hidden] { display: none; }
+
+  @media (max-width: 560px) {
+    .facts { grid-template-columns: 1fr; gap: 0; }
+    .facts dd { margin-bottom: 8px; }
+    .top span { display: none; }
+  }
+  @media print {
+    html, body { background: #fff; color: #111; }
+    body { padding: 0; font-size: 11pt; }
+    a { color: #111; }
+    .top, .see { display: none; }
+    .role { color: #8a4a00; }
+    .tagline, .entry ul.points b { color: #222; }
+    h2, .contact, .contact li span, .facts dt, .when, .sub, h3 .at, .foot { color: #555; }
+    h2, .foot { border-color: #bbb; }
+    .chips li { background: none; box-shadow: inset 0 0 0 1px #bbb; }
+    section { margin-top: 24px; }
+    .entry { break-inside: avoid; }
+    .links a[href^="http"]::after { content: ' (' attr(href) ')'; font-size: 9pt; color: #555; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="top" aria-label="Site">
+    <a href="./"><b>&larr;</b> Walk the canal</a>
+    <span>The whole portfolio on one page</span>
+  </nav>
+  <p id="status" role="status">Loading…</p>
+  <noscript><p>This page needs JavaScript to load its content. You can also find Thomas on <a href="https://www.linkedin.com/in/thomascaskey">LinkedIn</a>.</p></noscript>
+  <div id="page" hidden>
+    <header>
+      <h1 id="name"></h1>
+      <p class="role" id="role"></p>
+      <p class="tagline" id="tagline"></p>
+      <ul class="contact" id="contact"></ul>
+    </header>
+    <section aria-labelledby="h-summary">
+      <h2 id="h-summary">Summary</h2>
+      <dl class="facts" id="facts"></dl>
+    </section>
+    <section aria-labelledby="h-exp">
+      <h2 id="h-exp">Experience</h2>
+      <div id="experience"></div>
+    </section>
+    <section aria-labelledby="h-work">
+      <h2 id="h-work">Selected work</h2>
+      <div id="work"></div>
+    </section>
+    <section aria-labelledby="h-skills">
+      <h2 id="h-skills">Skills</h2>
+      <ul class="chips" id="skills"></ul>
+    </section>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+<script>
+// Everything here comes from the same data/ files as the canal cards, so there is one place to edit.
+(async () => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const link = (label, href) => {
+    const a = el('a', label);
+    a.href = href;
+    if (/^https?:/.test(href)) a.rel = 'noopener';
+    return a;
+  };
+  const load = async name => {
+    const response = await fetch(new URL('data/' + name + '.json', document.baseURI), { cache: 'no-store' });
+    if (!response.ok) throw new Error(name + '.json could not be loaded (HTTP ' + response.status + ').');
+    try { return await response.json(); }
+    catch { throw new Error(name + '.json contains invalid JSON.'); }
+  };
+
+  let projects, about, contact;
+  try {
+    [projects, about, contact] = await Promise.all(['projects', 'about', 'contact'].map(load));
+    if (!Array.isArray(projects) || !about || !contact) throw new Error('The content files are not in the expected format.');
+  } catch (error) {
+    $('status').textContent = 'Unable to load this page. ' + error.message;
+    $('status').setAttribute('role', 'alert');
+    console.error(error);
+    return;
+  }
+
+  $('name').textContent = about.name;
+  $('role').textContent = about.role;
+  $('tagline').textContent = about.tagline;
+
+  // contact rows: plain text where there is no link, placeholders left out
+  for (const [label, text, href] of contact.rows || []) {
+    if (href === '#') continue;
+    const li = el('li');
+    li.append(el('span', label));
+    li.append(href ? link(text, href) : document.createTextNode(text));
+    $('contact').append(li);
+  }
+
+  for (const [label, value] of about.facts || []) {
+    $('facts').append(el('dt', label), el('dd', value));
+  }
+
+  for (const [when, role, company, details] of about.experience || []) {
+    const item = el('article', null, 'entry');
+    const head = el('div', null, 'entry-head');
+    const h3 = el('h3', role + ' ');
+    h3.append(el('span', '· ' + company, 'at'));
+    head.append(h3, el('span', when, 'when'));
+    item.append(head);
+    if (details) item.append(el('p', details));
+    $('experience').append(item);
+  }
+
+  // finished projects only, newest first (the canal shows them left to right, oldest first)
+  const work = projects.filter(p => p && !p.placeholder).reverse();
+  for (const project of work) {
+    const slug = project.slug || project.title.toLowerCase().replace(/\+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const item = el('article', null, 'entry');
+    const head = el('div', null, 'entry-head');
+    const h3 = el('h3', project.title + ' ');
+    if (project.kind) h3.append(el('span', '· ' + project.kind, 'at'));
+    head.append(h3, el('span', project.year || '', 'when'));
+    item.append(head);
+    item.append(el('p', [project.role, project.platform].filter(Boolean).join(' · '), 'sub'));
+    if (project.tagline) item.append(el('p', project.tagline));
+    if ((project.facts || []).length) {
+      const points = el('ul', null, 'points');
+      for (const [label, value] of project.facts) {
+        const li = el('li');
+        li.append(el('b', label + ': '), document.createTextNode(value));
+        points.append(li);
+      }
+      item.append(points);
+    }
+    const links = el('div', null, 'links');
+    for (const [label, href] of project.links || []) if (href && href !== '#') links.append(link(label, href));
+    const more = link('More on the canal', './?p=' + encodeURIComponent(slug));
+    more.className = 'see';
+    links.append(more);
+    item.append(links);
+    $('work').append(item);
+  }
+
+  for (const skill of about.skills || []) $('skills').append(el('li', skill));
+
+  if (contact.note) $('foot').append(document.createTextNode(contact.note + ' '));
+  const email = (contact.rows || []).find(r => /^mailto:/.test(r[2] || ''));
+  if (email) {
+    $('foot').append(document.createTextNode('The quickest way to reach me is '));
+    $('foot').append(link('email', email[2]), document.createTextNode('.'));
+  }
+
+  $('status').hidden = true;
+  $('page').hidden = false;
+})();
+</script>
+</body>
+</html>
