@@ -880,18 +880,19 @@ const LIT = {
 };
 for (const k in LIT) LIT[k] = LIT[k].map(C);
 const HALO_I = { warm: 0.22, gold: 0.28, amber: 0.17, dim: 0.07, tv: 0.1, fire: 0.24 };
-const GLASS_DARK_T = C('#121731'), GLASS_DARK_B = C('#0c1024'), GLASS_REFL = C('#232c4e'), GLASS_SKY = C('#1a2140');
+const GLASS_DARK_T = C('#141a36'), GLASS_DARK_B = C('#0c1024'), GLASS_REFL = C('#2a3560'), GLASS_SKY = C('#1e2648'), GLASS_SHEEN = C('#3a4676');
 const BAR_LIT = C('#3a2420'), ROOM_OFF = C('#110e19'), BAR_DYN = C('#2a2230');
 
 function winState(hi, f, k, h) {
   const sp = SPECIAL[hi + ':' + f + ':' + k];
   if (sp) return sp;
   const floorLit = h3(hi, f, 5) < (h.lit ?? 0.5);
-  if (h3(hi, f * 7 + k, 17) > (floorLit ? 0.85 : 0.1)) return { lit: false };
+  const box = f < 2 && h3(hi, f * 11 + k, 61) < 0.26;
+  if (h3(hi, f * 7 + k, 17) > (floorLit ? 0.85 : 0.1)) return { lit: false, box };
   const r2 = h3(hi, f, 41), r3 = h3(hi, f * 5 + k, 43);
   const style = r2 < 0.38 ? 'warm' : r2 < 0.58 ? 'gold' : r2 < 0.86 ? 'amber' : 'dim';
   const deco = r3 < 0.32 ? 'curtain' : r3 < 0.52 ? 'plant' : r3 < 0.6 ? 'lamp' : '';
-  return { lit: true, style, deco };
+  return { lit: true, style, deco, box };
 }
 function litGlass(st, i, j, gw, gh, X, Y) {
   const ramp = LIT[st.style];
@@ -925,6 +926,20 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
   const frame = st.lit ? mix(m.frame, C('#e0a060'), 0.3) : m.frame;
   rect(x, y, w, h, frame);
   for (let i = -1; i <= w; i++) px(x + i, y + h, m.trim);
+  // depth: the moon lights from the upper right, so the frame casts a thin shadow left and the sill one below
+  const sh = C('#07060c');
+  for (let j = 0; j < h; j++) blend(x - 1, y + j, sh, 0.32);
+  for (let i = 0; i <= w + 1; i++) blend(x + i - 1, y + h + 1, sh, 0.4);
+  px(x + w, y + h, m.trimL);
+  if (st.box) {   // a flower box on the sill: a timber trough with autumn geraniums and trailing ivy
+    const tr = C('#3a2420'), trL = C('#56342a');
+    for (let i = 0; i < w; i++) { px(x + i, y + h + 1, i === w - 1 ? trL : tr); px(x + i, y + h + 2, C('#22141a')); }
+    for (let i = 0; i < w; i++) {
+      const r = h2(x * 5 + i, y);
+      px(x + i, y + h, r < 0.4 ? C('#c23a30') : r < 0.55 ? C('#e8603a') : r < 0.8 ? C('#2e4a30') : C('#3e5e36'));
+      if (r > 0.82) px(x + i, y + h + 3, C('#243a26'));
+    }
+  }
   const gx = x + 1, gy = y + 1, gw = w - 2, gh = h - 2;
   const rail = gy + Math.floor(gh * 0.48), mull = gw >= 5 ? gx + Math.floor(gw / 2) : -1;
   // how this window looks when someone switches it on (for windows that start dark)
@@ -940,8 +955,11 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
       if (!bar) litPix.push([X, Y, litGlass(st, i, j, gw, gh, X, Y), base]);
       continue;
     }
-    let dc = j < gh * 0.45 ? GLASS_DARK_T : GLASS_DARK_B;
-    if ((i + j) % 7 === 0 && j < gh * 0.45) dc = GLASS_REFL;
+    // dark glass mirrors the night sky: lighter at the top, a soft diagonal sheen, a deep lower sash
+    const upper = j < gh * 0.48, d = (i + j + (x >> 1)) % 9;
+    let dc = upper ? (bay(X, Y) < j / (gh * 0.48) ? GLASS_DARK_T : GLASS_SKY) : (bay(X, Y) < 0.75 ? GLASS_DARK_B : GLASS_DARK_T);
+    if (upper && (d === 3 || d === 4)) dc = d === 3 ? GLASS_REFL : GLASS_SHEEN;
+    else if (!upper && d === 4 && j > gh * 0.6) dc = GLASS_REFL;
     if (j === 0) dc = GLASS_SKY;
     const darkC = bar ? frame : dc, litC = bar ? BAR_LIT : litGlass(onSt, i, j, gw, gh, X, Y);
     px(X, Y, lit ? litC : darkC, 1);
@@ -1019,7 +1037,19 @@ function drawHouse(h, hi) {
     else if (orn && y < bt && (!lf || !rt)) px(x, y, rt ? m.trim : m.trimL);
     else if (!rt && y < bt) px(x, y, m.lite);
   }
-  if (h.gable === 'cornice' || h.gable === 'pediment') for (let x = x0 - 1; x <= x0 + w; x++) px(x, bt - 4, m.trimL);
+  if (h.gable === 'cornice' || h.gable === 'pediment') {
+    for (let x = x0 - 1; x <= x0 + w; x++) px(x, bt - 4, m.trimL);
+    for (let x = x0 + 1; x < x0 + w; x++) {   // dentils under the cornice and the shadow it throws on the wall
+      if (x % 3 === 0) px(x, bt - 1, m.trimL);
+      blend(x, bt, C('#07060c'), 0.45); blend(x, bt + 1, C('#07060c'), 0.22);
+    }
+  }
+  // moonlight grazes the upper wall and fades toward the street; lamps take over below
+  for (let y = h.peak; y < GF; y++) {
+    const k = 1 - sstep(h.peak, bt + h.fh * 1.5, y);
+    if (k <= 0.05) break;
+    for (let x = x0; x < x0 + w; x++) if (inHouse(h, x, y) && bay(x, y) < k * 0.5) blend(x, y, C('#8a94c8'), 0.08);
+  }
   // apex ornament + hoisting beam
   const ax = Math.round(cx - 0.5);
   if (h.gable !== 'cornice') { px(ax, h.peak - 1, m.trimL); if (orn) px(ax, h.peak - 2, m.trim); }
@@ -1045,7 +1075,10 @@ function drawHouse(h, hi) {
   const gap = (w - nW * ww) / (nW + 1);
   for (let f = 0; f < h.fl; f++) {
     const rt = bt + f * h.fh, wh = h.fh - (f === 0 ? 10 : 8), wy = rt + (f === 0 ? 5 : 4);
-    if (!m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) px(x, rt, m.lite);
+    if (!m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) { px(x, rt, m.lite); blend(x, rt + 1, C('#07060c'), 0.25); }
+    if (m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) {   // a stone string course between floors
+      px(x, rt, x === x0 + w - 1 ? m.trimL : (x & 1) ? m.trimD : mix(m.trimD, m.trim, 0.3)); blend(x, rt + 1, C('#07060c'), 0.3);
+    }
     for (let k = 0; k < nW; k++) drawWindow(Math.round(x0 + gap * (k + 1) + ww * k), wy, ww, wh, winState(hi, f, k, h), m);
   }
   if (h.shop) SHOPS[h.shop](h); else groundFloor(h, hi);
