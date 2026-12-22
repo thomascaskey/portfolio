@@ -175,6 +175,9 @@
   .pf-screen i.c { height: auto; flex: 1; max-height: 64px; border-radius: 8px; background: color-mix(in srgb, var(--pf-acc) 45%, transparent); }
   .pf-screen i.s { width: 55%; }
   .pf-screen i.t { margin-top: auto; height: 14px; border-radius: 7px; background: rgba(236, 230, 246, .1); }
+  .pf-screen.shot { padding: 0; background: #0e1126; }
+  .pf-screen.shot::before { content: none; }
+  .pf-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .pf-summary { margin: 0 0 20px; color: #c2c8e4; max-width: 60ch; }
   .pf-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0 0 22px; padding: 16px 0; border-block: 2px dashed #262c52; }
   .pf-meta dt { font: 12px/1.2 var(--pf-pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--pf-muted); margin-bottom: 4px; }
@@ -384,7 +387,7 @@
         <p class="pf-eyebrow"><span id="pf-kind"></span> · <span id="pf-year"></span></p>
         <h2 class="pf-title" id="pf-title"></h2>
         <p class="pf-tagline" id="pf-tagline"></p>
-        <div class="pf-shots" aria-label="Screenshots (placeholder)">
+        <div class="pf-shots" id="pf-shots" aria-label="Screenshots (placeholder)">
           <div class="pf-phone"><div class="pf-screen"><i class="h"></i><i class="s"></i><i class="c"></i><i></i><i class="s"></i><i class="t"></i></div></div>
           <div class="pf-phone"><div class="pf-screen"><i class="h"></i><i class="c"></i><i class="c"></i><i class="s"></i><i class="t"></i></div></div>
           <div class="pf-phone"><div class="pf-screen"><i class="h"></i><i></i><i class="s"></i><i></i><i class="c"></i><i class="t"></i></div></div>
@@ -456,6 +459,7 @@ function validateContent(projects, about, personal, contact) {
     list(project.facts ?? [], 'projects', 'facts', 2);
     list(project.stack ?? [], 'projects', 'stack');
     list(project.links ?? [], 'projects', 'links', 2);
+    list(project.screens ?? [], 'projects', 'screens', 2);
   });
   object(about, 'about'); object(personal, 'personal'); object(contact, 'contact');
   list(about.bio, 'about', 'bio'); list(about.facts, 'about', 'facts', 2);
@@ -3162,7 +3166,7 @@ requestAnimationFrame(frame);
 const PROJ = PORTFOLIO.map((d, i) => ({
   no: String(i + 1).padStart(2, '0'),
   kind: 'iOS App', year: '', accent: '#f0a04a',
-  tagline: '', summary: '', role: '', platform: '', facts: [], stack: [], links: [],
+  tagline: '', summary: '', role: '', platform: '', facts: [], stack: [], links: [], screens: [],
   ...d,
   label: d.label || d.title,
   slug: d.slug || d.title.toLowerCase().replace(/\+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
@@ -3399,6 +3403,20 @@ function fillContact() {
 const ABOUT_GROUP = [BOAT_I, KIWI_I, TOWER_I], ABOUT_NAME = { [BOAT_I]: 'Professional', [KIWI_I]: 'Personal', [TOWER_I]: 'Contact' };
 const isAbout = i => ABOUT_GROUP.includes(i);
 const aboutStep = (i, d) => ABOUT_GROUP[(ABOUT_GROUP.indexOf(i) + d + ABOUT_GROUP.length) % ABOUT_GROUP.length];
+// real screenshots from a project's screens list; with none, the mock phones in the page stay
+const MOCK_SHOTS = document.getElementById('pf-shots').innerHTML;
+function fillShots(pr) {
+  const box = $('pf-shots');
+  if (!pr.screens.length) { box.innerHTML = MOCK_SHOTS; box.setAttribute('aria-label', 'Screenshots (placeholder)'); return; }
+  box.setAttribute('aria-label', pr.title + ' screenshots');
+  box.replaceChildren(...pr.screens.map(([src, alt]) => {
+    const phone = el('div', 'pf-phone'), screen = el('div', 'pf-screen shot');
+    screen.append(Object.assign(document.createElement('img'), { src, alt, loading: 'lazy', decoding: 'async' }));
+    phone.append(screen);
+    return phone;
+  }));
+}
+
 function openProject(hi) {
   if (!isAbout(hi)) hi = (hi + PROJ.length) % PROJ.length;
   const first = OPEN < 0, mode = hi === BOAT_I ? 'about' : hi === KIWI_I ? 'personal' : hi === TOWER_I ? 'contact' : 'project', about = mode !== 'project';
@@ -3423,6 +3441,7 @@ function openProject(hi) {
   $('pf-stack-row').before(...pr.facts.map(([k, v]) => { const d = el('div', 'pf-fact'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
   $('pf-stack').replaceChildren(...pr.stack.map(t => Object.assign(document.createElement('span'), { textContent: t })));
   $('pf-links').replaceChildren(...pr.links.map(linkBtn));
+  fillShots(pr);
   $('pf-note').hidden = !pr.placeholder;
   const prev = PROJ[(hi + PROJ.length - 1) % PROJ.length], next = PROJ[(hi + 1) % PROJ.length];
   $('pf-prev-lbl').textContent = 'No. ' + prev.no; $('pf-next-lbl').textContent = 'No. ' + next.no;
