@@ -175,7 +175,9 @@
   .pf-screen i.c { height: auto; flex: 1; max-height: 64px; border-radius: 8px; background: color-mix(in srgb, var(--pf-acc) 45%, transparent); }
   .pf-screen i.s { width: 55%; }
   .pf-screen i.t { margin-top: auto; height: 14px; border-radius: 7px; background: rgba(236, 230, 246, .1); }
-  .pf-screen.shot { padding: 0; background: #0e1126; }
+  /* store screenshots already draw their own phone, so these frames lose the bezel and notch */
+  .pf-phone.shot { aspect-ratio: 460 / 996; padding: 0; border-radius: 10px; background: #0e1126; overflow: hidden; }
+  .pf-screen.shot { padding: 0; border-radius: 0; background: none; }
   .pf-screen.shot::before { content: none; }
   .pf-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .pf-summary { margin: 0 0 20px; color: #c2c8e4; max-width: 60ch; }
@@ -3410,7 +3412,7 @@ function fillShots(pr) {
   if (!pr.screens.length) { box.innerHTML = MOCK_SHOTS; box.setAttribute('aria-label', 'Screenshots (placeholder)'); return; }
   box.setAttribute('aria-label', pr.title + ' screenshots');
   box.replaceChildren(...pr.screens.map(([src, alt]) => {
-    const phone = el('div', 'pf-phone'), screen = el('div', 'pf-screen shot');
+    const phone = el('div', 'pf-phone shot'), screen = el('div', 'pf-screen shot');
     screen.append(Object.assign(document.createElement('img'), { src, alt, loading: 'lazy', decoding: 'async' }));
     phone.append(screen);
     return phone;

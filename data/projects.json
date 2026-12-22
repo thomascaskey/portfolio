@@ -52,6 +52,20 @@
         "Best Awards 2018 finalist, User Experience"
       ]
     ],
+    "screens": [
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/ef/de/28/efde2863-7929-9554-91b3-54debc891672/pr_source.jpg/460x996bb.webp",
+        "RNZ app: live radio from RNZ National, Pacific and Concert"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/ac/db/d8/acdbd81c-30d9-3348-1e9b-c8d603cb8cc1/pr_source.jpg/460x996bb.webp",
+        "RNZ app: the ad-free news feed"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/9b/b8/88/9bb888af-d75c-3fb3-9b52-a87a3a36de2f/pr_source.jpg/460x996bb.webp",
+        "RNZ app: saved favourites, play queue and downloads in My RNZ"
+      ]
+    ],
     "stack": [
       "Swift",
       "Audio streaming",
@@ -146,6 +160,20 @@
         "Silver at the Best Awards"
       ]
     ],
+    "screens": [
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f3/ec/18/f3ec18ae-ce81-9be0-8516-c2c9574c8883/iOS-Mobile-01-ITS_ALL_HERE.jpg/460x996bb.webp",
+        "TVNZ+ app: the home screen with shows to watch"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource126/v4/3f/50/3a/3f503adc-8fc7-4927-0c6f-77288f42d381/8d9eedd5-83db-4e78-a8ab-8e16abe18986_01_-_@2x.jpg/460x996bb.webp",
+        "1News app: the latest stories"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/ed/23/71/ed2371e3-f388-cfa4-8254-606c870ee787/4d26d742-a33e-496b-8713-97fa67db3a46_05_-_@2x.jpg/460x996bb.webp",
+        "1News app: an explainer article"
+      ]
+    ],
     "stack": [
       "Swift",
       "Video streaming",
@@ -184,6 +212,20 @@
       [
         "Investors",
         "500,000 on the platform by 2022"
+      ]
+    ],
+    "screens": [
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4a/b6/a3/4ab6a3f5-d26f-f11e-269c-a0bed192064f/6.7_asset_1.png/460x1023bb.webp",
+        "Sharesies app: an investment portfolio"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c4/53/10/c45310df-d006-e6f6-46b1-39b5647ff6d8/6.7_asset_3.png/460x1023bb.webp",
+        "Sharesies app: a watchlist of shares"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4f/a6/24/4fa62403-ca83-9388-5242-54ca8d38b816/6.7_asset_5.png/460x1023bb.webp",
+        "Sharesies app: New Zealand, Australian and US investments"
       ]
     ],
     "stack": [
@@ -232,6 +274,20 @@
       [
         "For schools",
         "Free for all K-12 schools"
+      ]
+    ],
+    "screens": [
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f2/58/d8/f258d8e1-d19b-a41c-be8b-aef3e2295299/ASO_EN_iPhone_6.5_4.jpg/460x996bb.webp",
+        "Goodnotes app: asking questions about your notes"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/e3/47/f5e34745-34b0-12c0-d62f-e5d1dd9119c1/ASO_EN_iPhone_6.5_5.jpg/460x996bb.webp",
+        "Goodnotes app: annotating a PDF"
+      ],
+      [
+        "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/86/87/2e/86872e2f-985d-491a-757d-a425797a6e06/ASO_EN_iPhone_6.5_1.jpg/460x996bb.webp",
+        "Goodnotes app: a handwritten flowchart on the canvas"
       ]
     ],
     "stack": [
