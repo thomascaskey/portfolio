@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Amsterdam Autumn Rain</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thomas Caskey · iOS engineer</title>
+<meta name="description" content="Portfolio of Thomas Caskey, Lead Software Engineer for iOS in Amsterdam. Walk along a rainy pixel-art canal and open each house to see a project.">
+<meta name="theme-color" content="#05060c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Thomas Caskey · iOS engineer">
+<meta property="og:description" content="Walk along a rainy pixel-art Amsterdam canal and open each house to see a project.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b0e20'/%3E%3Cpath fill='%23412c36' d='M3 6h10v10H3z'/%3E%3Cpath fill='%23412c36' d='M5 4h6v2H5zM7 2h2v2H7z'/%3E%3Cpath fill='%23ffc36a' d='M5 7h2v2H5zM9 7h2v2H9zM5 11h2v2H5z'/%3E%3Cpath fill='%23262c52' d='M9 11h2v2H9z'/%3E%3Cpath fill='%23f0a04a' d='M7 13h2v3H7z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -26,14 +34,15 @@
     box-shadow: 0 0 0 2px #3d4579;
   }
   #content-status[hidden] { display: none; }
+  #noscript { position: fixed; inset: auto 16px 50% 16px; margin: 0; text-align: center; font: 15px/1.5 system-ui, sans-serif; color: #f2e2c4; }
   #hint {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     font: 13px/1.4 system-ui, sans-serif; color: #cfd6f0; background: rgba(8, 10, 24, .72);
     padding: 8px 14px; border-radius: 6px; letter-spacing: .02em; white-space: nowrap;
     opacity: 0; transition: opacity .6s; pointer-events: none;
   }
   #hint.show { opacity: 1; }
-  @media (max-width: 760px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); bottom: 18px; } }
+  @media (max-width: 760px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); bottom: calc(18px + env(safe-area-inset-bottom)); } }
   /* narrow screens: arrows at the edges while there is more canal to see that way */
   .pan-btn {
     position: fixed; top: 50%; z-index: 4; width: 34px; height: 44px; margin-top: -22px; border: 0; padding: 0; cursor: pointer;
@@ -42,7 +51,7 @@
   }
   .pan-btn[hidden] { display: none; }
   .pan-btn.off { opacity: 0; pointer-events: none; }
-  #pan-l { left: 8px; } #pan-r { right: 8px; }
+  #pan-l { left: calc(8px + env(safe-area-inset-left)); } #pan-r { right: calc(8px + env(safe-area-inset-right)); }
 
   /* ---------- portfolio: house label + project card ---------- */
   :root {
@@ -55,8 +64,9 @@
   #pf-labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
   #pf-labels[hidden] { display: none; }
   .pf-label {
+    border: 0; margin: 0; -webkit-tap-highlight-color: transparent;
     position: absolute; left: 0; top: 0; transform: translate(-50%, -100%) scale(.85); transform-origin: 50% calc(100% + 8px);
-    font: 600 11px/1 var(--pf-pixel); color: #ded6ee; letter-spacing: .04em; white-space: nowrap;
+    font: 600 var(--pf-lbl, 11px)/1 var(--pf-pixel); color: #ded6ee; letter-spacing: .04em; white-space: nowrap;
     background: rgba(8, 10, 24, .74); padding: 5px 7px 4px; pointer-events: auto; cursor: pointer; opacity: .82;
     box-shadow: 0 0 0 1px var(--pf-line), 0 0 0 3px rgba(8, 10, 24, .6);
     transition: transform .14s steps(3), opacity .14s steps(3), box-shadow .14s steps(3), background .14s steps(3);
@@ -70,11 +80,13 @@
     box-shadow: 0 0 0 2px var(--pf-amber-hi), 0 0 0 4px rgba(8, 10, 24, .9), 0 0 22px rgba(255, 195, 106, .5);
   }
   .pf-label.hot b { color: var(--pf-amber-hi); }
+  .pf-label:focus-visible { outline: 2px solid var(--pf-amber-hi); outline-offset: 3px; }
   .pf-label.hot::after { background: var(--pf-amber-hi); }
-  @media (max-width: 760px) { .pf-label { font-size: 9px; padding: 4px 5px 3px; } }
+  @media (max-width: 760px) { .pf-label { padding: 4px 5px 3px; } }
   @media (prefers-reduced-motion: reduce) { .pf-label { transition: none; } }
 
-  .pf { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; cursor: auto; }
+  .pf { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; cursor: auto;
+    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
   .pf[hidden] { display: none; }
   .pf-scrim { position: absolute; inset: 0; background: rgba(4, 5, 12, .62); animation: pf-fade .25s steps(4) both; }
   .pf-frame {
@@ -185,8 +197,13 @@
   .pf-dots button { width: 8px; height: 8px; padding: 0; background: #2a3060; }
   .pf-dots button[aria-current="true"] { background: var(--pf-acc); box-shadow: 0 0 0 2px rgba(255, 195, 106, .25); }
 
+  /* tablets and small laptops: a narrower house column leaves the text room to breathe */
+  @media (max-width: 1000px) and (min-width: 761px) {
+    .pf-card { grid-template-columns: 240px 1fr; }
+    .pf-body { padding: 28px 28px 22px; }
+  }
   @media (max-width: 760px) {
-    .pf { padding: 12px; align-items: end; }
+    .pf { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); align-items: end; }
     .pf-frame { max-height: calc(100dvh - 24px); }
     .pf-card { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
     .pf-scene { padding-top: 44px; border-right: 0; border-bottom: 2px solid var(--pf-line); max-height: 230px; }
@@ -207,7 +224,7 @@
   .pf-contact-list { list-style: none; margin: 26px 0 24px; padding: 0; border-top: 2px dashed #262c52; }
   .pf-contact-list li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 2px dashed #262c52; }
   .pf-contact-list .key { font: 12px/1.2 var(--pf-pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--pf-muted); }
-  .pf-contact-list .val { color: #fff4dc; font-size: 16px; overflow-wrap: anywhere; text-decoration: none; }
+  .pf-contact-list .val { color: #fff4dc; font-size: 16px; overflow-wrap: break-word; min-width: 0; text-decoration: none; }
   .pf-contact-list a.val:hover { color: var(--pf-amber-hi); text-decoration: underline; text-underline-offset: 3px; }
   .pf-contact-list .val.todo { color: #6c7296; font-style: italic; }
   .pf-copy { border: 0; cursor: pointer; padding: 6px 9px 5px; font: 13px/1 var(--pf-pixel); color: #cfd6f0; background: #1c2246; box-shadow: inset 0 0 0 1px #343c6e; }
@@ -248,8 +265,8 @@
   }
   /* short screens (a phone on its side): keep the house beside the text so the text gets the height */
   @media (max-height: 500px) {
-    .pf-label { font-size: 9px; padding: 4px 5px 3px; }
-    .pf { padding: 8px; align-items: center; }
+    .pf-label { padding: 4px 5px 3px; }
+    .pf { padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); align-items: center; }
     .pf-frame { max-height: calc(100dvh - 16px); }
     .pf-card { grid-template-columns: 190px 1fr; grid-template-rows: minmax(0, 1fr) auto; }
     .pf-scene { padding-top: 40px; border-right: 2px solid var(--pf-line); border-bottom: 0; max-height: none; }
@@ -275,11 +292,13 @@
   body.idle .pf, body.idle .pf * { cursor: auto; }
   body.idle .pf a, body.idle .pf button { cursor: pointer; }
 </style>
+<noscript><style>#content-status { display: none; }</style></noscript>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="toast"></div>
 <div id="content-status" role="status">Loading portfolio…</div>
+<noscript><p id="noscript">This portfolio is an interactive canal scene that needs JavaScript. Turn it on to walk along the canal.</p></noscript>
 <div id="hint">Click a house to open its project · Shift-click windows · L lights · R rain · F fullscreen</div>
 <div id="pf-labels"></div>
 <button class="pan-btn" id="pan-l" aria-label="Look left along the canal" hidden>&lsaquo;</button>
@@ -599,7 +618,7 @@ function skyBase(x, y) {
     if (y < y1 || k === SKY_STOPS.length - 2) return bay(x, y) < (y - y0) / (y1 - y0) ? c1 : c0;
   }
 }
-const MOON = { x: 330, y: 40, r: 7 };
+const MOON = { x: 434, y: 34, r: 7.5 };
 const CW = 1024, CH = 232, CLOUD_V = 3.2;
 const CT = new Float32Array(CW * CH);
 (function buildClouds() {
@@ -623,6 +642,11 @@ const CT = new Float32Array(CW * CH);
   let s = 0; for (let i = 0; i < CT.length; i++) s += (CT[i] - m) ** 2; s = Math.sqrt(s / CT.length);
   for (let i = 0; i < CT.length; i++) CT[i] = (CT[i] - m) / s * 0.16 + 0.5;
 })();
+const CWARP = new Int8Array(CW);   // per cloud column row offset; wraps every CW columns like the clouds
+for (let x = 0; x < CW; x++) {
+  const a = TAU * x / CW;
+  CWARP[x] = Math.round(8 * Math.sin(5 * a + 1) + 5 * Math.sin(11 * a + 2.3) + 3 * Math.sin(23 * a + 0.4) + 1.5 * Math.sin(47 * a));
+}
 const CLOUD_THR = new Float32Array(CH), CCOL = new Float32Array(CH * 5 * 3);
 (function cloudPalette() {
   const top = ['#172046', '#222a58', '#2e3668', '#3d4579'].map(C);
@@ -856,18 +880,19 @@ const LIT = {
 };
 for (const k in LIT) LIT[k] = LIT[k].map(C);
 const HALO_I = { warm: 0.22, gold: 0.28, amber: 0.17, dim: 0.07, tv: 0.1, fire: 0.24 };
-const GLASS_DARK_T = C('#121731'), GLASS_DARK_B = C('#0c1024'), GLASS_REFL = C('#232c4e'), GLASS_SKY = C('#1a2140');
+const GLASS_DARK_T = C('#141a36'), GLASS_DARK_B = C('#0c1024'), GLASS_REFL = C('#2a3560'), GLASS_SKY = C('#1e2648'), GLASS_SHEEN = C('#3a4676');
 const BAR_LIT = C('#3a2420'), ROOM_OFF = C('#110e19'), BAR_DYN = C('#2a2230');
 
 function winState(hi, f, k, h) {
   const sp = SPECIAL[hi + ':' + f + ':' + k];
   if (sp) return sp;
   const floorLit = h3(hi, f, 5) < (h.lit ?? 0.5);
-  if (h3(hi, f * 7 + k, 17) > (floorLit ? 0.85 : 0.1)) return { lit: false };
+  const box = f < 2 && h3(hi, f * 11 + k, 61) < 0.26;
+  if (h3(hi, f * 7 + k, 17) > (floorLit ? 0.85 : 0.1)) return { lit: false, box };
   const r2 = h3(hi, f, 41), r3 = h3(hi, f * 5 + k, 43);
   const style = r2 < 0.38 ? 'warm' : r2 < 0.58 ? 'gold' : r2 < 0.86 ? 'amber' : 'dim';
   const deco = r3 < 0.32 ? 'curtain' : r3 < 0.52 ? 'plant' : r3 < 0.6 ? 'lamp' : '';
-  return { lit: true, style, deco };
+  return { lit: true, style, deco, box };
 }
 function litGlass(st, i, j, gw, gh, X, Y) {
   const ramp = LIT[st.style];
@@ -901,6 +926,20 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
   const frame = st.lit ? mix(m.frame, C('#e0a060'), 0.3) : m.frame;
   rect(x, y, w, h, frame);
   for (let i = -1; i <= w; i++) px(x + i, y + h, m.trim);
+  // depth: the moon lights from the upper right, so the frame casts a thin shadow left and the sill one below
+  const sh = C('#07060c');
+  for (let j = 0; j < h; j++) blend(x - 1, y + j, sh, 0.32);
+  for (let i = 0; i <= w + 1; i++) blend(x + i - 1, y + h + 1, sh, 0.4);
+  px(x + w, y + h, m.trimL);
+  if (st.box) {   // a flower box on the sill: a timber trough with autumn geraniums and trailing ivy
+    const tr = C('#3a2420'), trL = C('#56342a');
+    for (let i = 0; i < w; i++) { px(x + i, y + h + 1, i === w - 1 ? trL : tr); px(x + i, y + h + 2, C('#22141a')); }
+    for (let i = 0; i < w; i++) {
+      const r = h2(x * 5 + i, y);
+      px(x + i, y + h, r < 0.4 ? C('#c23a30') : r < 0.55 ? C('#e8603a') : r < 0.8 ? C('#2e4a30') : C('#3e5e36'));
+      if (r > 0.82) px(x + i, y + h + 3, C('#243a26'));
+    }
+  }
   const gx = x + 1, gy = y + 1, gw = w - 2, gh = h - 2;
   const rail = gy + Math.floor(gh * 0.48), mull = gw >= 5 ? gx + Math.floor(gw / 2) : -1;
   // how this window looks when someone switches it on (for windows that start dark)
@@ -916,8 +955,11 @@ function drawWindow(x, y, w, h, st, m, noLintel) {
       if (!bar) litPix.push([X, Y, litGlass(st, i, j, gw, gh, X, Y), base]);
       continue;
     }
-    let dc = j < gh * 0.45 ? GLASS_DARK_T : GLASS_DARK_B;
-    if ((i + j) % 7 === 0 && j < gh * 0.45) dc = GLASS_REFL;
+    // dark glass mirrors the night sky: lighter at the top, a soft diagonal sheen, a deep lower sash
+    const upper = j < gh * 0.48, d = (i + j + (x >> 1)) % 9;
+    let dc = upper ? (bay(X, Y) < j / (gh * 0.48) ? GLASS_DARK_T : GLASS_SKY) : (bay(X, Y) < 0.75 ? GLASS_DARK_B : GLASS_DARK_T);
+    if (upper && (d === 3 || d === 4)) dc = d === 3 ? GLASS_REFL : GLASS_SHEEN;
+    else if (!upper && d === 4 && j > gh * 0.6) dc = GLASS_REFL;
     if (j === 0) dc = GLASS_SKY;
     const darkC = bar ? frame : dc, litC = bar ? BAR_LIT : litGlass(onSt, i, j, gw, gh, X, Y);
     px(X, Y, lit ? litC : darkC, 1);
@@ -995,7 +1037,19 @@ function drawHouse(h, hi) {
     else if (orn && y < bt && (!lf || !rt)) px(x, y, rt ? m.trim : m.trimL);
     else if (!rt && y < bt) px(x, y, m.lite);
   }
-  if (h.gable === 'cornice' || h.gable === 'pediment') for (let x = x0 - 1; x <= x0 + w; x++) px(x, bt - 4, m.trimL);
+  if (h.gable === 'cornice' || h.gable === 'pediment') {
+    for (let x = x0 - 1; x <= x0 + w; x++) px(x, bt - 4, m.trimL);
+    for (let x = x0 + 1; x < x0 + w; x++) {   // dentils under the cornice and the shadow it throws on the wall
+      if (x % 3 === 0) px(x, bt - 1, m.trimL);
+      blend(x, bt, C('#07060c'), 0.45); blend(x, bt + 1, C('#07060c'), 0.22);
+    }
+  }
+  // moonlight grazes the upper wall and fades toward the street; lamps take over below
+  for (let y = h.peak; y < GF; y++) {
+    const k = 1 - sstep(h.peak, bt + h.fh * 1.5, y);
+    if (k <= 0.05) break;
+    for (let x = x0; x < x0 + w; x++) if (inHouse(h, x, y) && bay(x, y) < k * 0.5) blend(x, y, C('#8a94c8'), 0.08);
+  }
   // apex ornament + hoisting beam
   const ax = Math.round(cx - 0.5);
   if (h.gable !== 'cornice') { px(ax, h.peak - 1, m.trimL); if (orn) px(ax, h.peak - 2, m.trim); }
@@ -1021,7 +1075,10 @@ function drawHouse(h, hi) {
   const gap = (w - nW * ww) / (nW + 1);
   for (let f = 0; f < h.fl; f++) {
     const rt = bt + f * h.fh, wh = h.fh - (f === 0 ? 10 : 8), wy = rt + (f === 0 ? 5 : 4);
-    if (!m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) px(x, rt, m.lite);
+    if (!m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) { px(x, rt, m.lite); blend(x, rt + 1, C('#07060c'), 0.25); }
+    if (m.brick && f > 0) for (let x = x0 + 1; x < x0 + w; x++) {   // a stone string course between floors
+      px(x, rt, x === x0 + w - 1 ? m.trimL : (x & 1) ? m.trimD : mix(m.trimD, m.trim, 0.3)); blend(x, rt + 1, C('#07060c'), 0.3);
+    }
     for (let k = 0; k < nW; k++) drawWindow(Math.round(x0 + gap * (k + 1) + ww * k), wy, ww, wh, winState(hi, f, k, h), m);
   }
   if (h.shop) SHOPS[h.shop](h); else groundFloor(h, hi);
@@ -1603,7 +1660,7 @@ function drawKiwi(kx, gy) {
     const dx = bx2 - ax, dy = by2 - ay, t = clamp(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy), 0, 1);
     return Math.hypot(u - ax - dx * t, v - ay - dy * t);
   };
-  const ky = PT;
+  const ky = PT, BIRD = new Set();
   for (let y = ky - 13 * S; y <= ky; y++) for (let x = kx - 14 * S; x <= kx + 9 * S; x++) {
     const u = (x + 0.5 - kx) / S, v = (y + 0.5 - ky) / S, dth = bay(x, y) - 0.5;
     let c = null;
@@ -1614,7 +1671,7 @@ function drawKiwi(kx, gy) {
     // body
     const bu = (u - 1) / 6.8, bv = (v + 6) / 4.6, bd = bu * bu + bv * bv;
     if (bd < 1) {
-      const lit = -bv * 0.9 - bu * 0.35 + 0.25 * (1 - bd) + dth * 0.35 + (vnoise(u * 1.6, v * 4.5, 77) - 0.5) * 0.7;
+      const lit = -bv * 0.9 - bu * 0.35 + 0.25 * (1 - bd) + dth * 0.3 + (vnoise(u * 1.1, v * 3.4, 77) - 0.5) * 0.42;
       c = ramp[clamp(Math.round(1.6 + lit * 2.2), 0, 4)];
       if (bd > 0.86 && bu > 0.2 && bv < 0.3) c = ramp[3];                              // warm rim on the lamp side
     }
@@ -1631,7 +1688,13 @@ function drawKiwi(kx, gy) {
     const ed = Math.hypot(u + 6.2, v + 9.1);
     if (ed < 0.55) c = C('#0a0806');
     if (Math.abs(u + 6.0) < 0.2 && Math.abs(v + 9.35) < 0.2) c = C('#d8d4e8');
-    if (c) px(x, y, c);
+    if (c) { px(x, y, c); if (bd < 1 || hd < 2.7) BIRD.add(y * W + x); }
+  }
+  // crisp silhouette: a dark edge where the feathers turn away from the light, a warm rim where they face it
+  for (const p of BIRD) {
+    const up = !BIRD.has(p - W), dn = !BIRD.has(p + W), lf = !BIRD.has(p - 1), rt = !BIRD.has(p + 1);
+    if (!(up || dn || lf || rt)) continue;
+    px(p % W, (p / W) | 0, dn || lf ? ramp[0] : ramp[4]);
   }
   KIWI_DRAW = false;
   // a soft uplight on the statue so it reads at night
@@ -1671,21 +1734,32 @@ function drawNearStreet() {
 }
 function drawPuddles() {
   use(Lnear, Mnear);
+  const shallow = C('#2c3658'), deep = C('#0d1124'), rim = C('#4a5682'), lip = C('#070910');
   for (const P of PUDDLES) {
-    for (let y = Math.floor(P.y - P.ry - 2); y <= P.y + P.ry + 2; y++) for (let x = Math.floor(P.x - P.rx - 3); x <= P.x + P.rx + 3; x++) {
-      if (x < 0 || x >= W || y >= H) continue;
+    const inside = (x, y) => {
       const dx = (x + 0.5 - P.x) / P.rx, dy = (y + 0.5 - P.y) / P.ry;
-      if (dx * dx + dy * dy > 1 + (vnoise(x * 0.2, y * 0.5, 4) - 0.5) * 0.6) continue;
-      const t = (dy + 1) / 2;
-      let c = mix(C('#2a3562'), C('#10152c'), clamp(t + (bay(x, y) - 0.5) * 0.3, 0, 1));
-      if (dy < -0.6) c = C('#3a4676');
-      if (dy > 0.75) c = C('#0a0d1a');
-      if (P.lamp) {
-        const d = Math.abs(x - P.lamp);
-        if (d <= 1 && y % 2 === 0) c = mix(C('#ffd690'), C('#b87a44'), clamp(t, 0, 1));
-        else if (d <= 3 && y % 2 === 1) c = C('#6a4a38');
+      return dx * dx + dy * dy <= 1 + (vnoise(x * 0.2, y * 0.5, 4) - 0.5) * 0.6;
+    };
+    // wet cobbles darken in a soft ring around the water
+    for (let y = Math.floor(P.y - P.ry - 4); y <= P.y + P.ry + 4; y++) for (let x = Math.floor(P.x - P.rx - 6); x <= P.x + P.rx + 6; x++) {
+      if (x < 0 || x >= W || y >= H || inside(x, y)) continue;
+      const dx = (x + 0.5 - P.x) / (P.rx + 5), dy = (y + 0.5 - P.y) / (P.ry + 3), d = dx * dx + dy * dy;
+      if (d < 1 && bay(x, y) < 1 - d) blend(x, y, lip, 0.28);
+    }
+    for (let y = Math.floor(P.y - P.ry - 2); y <= P.y + P.ry + 2; y++) for (let x = Math.floor(P.x - P.rx - 3); x <= P.x + P.rx + 3; x++) {
+      if (x < 0 || x >= W || y >= H || !inside(x, y)) continue;
+      const dy = (y + 0.5 - P.y) / P.ry, t = (dy + 1) / 2;
+      // the night sky mirrored: brighter toward the far edge, deep toward the near one, a few cloud streaks
+      let c = mix(shallow, deep, clamp(t * 1.15 + (bay(x, y) - 0.5) * 0.35, 0, 1));
+      if (t < 0.55 && vnoise(x * 0.12, y * 0.9, 9) > 0.66) c = mix(c, rim, 0.45);
+      if (!inside(x, y - 1)) c = mix(c, rim, 0.7);   // the far lip catches the light
+      else if (!inside(x, y + 1)) c = lip;          // the near lip is in shadow
+      if (P.lamp) {   // the lamp's reflection: a bright core with a dithered warm column, broken by ripples
+        const d = Math.abs(x + 0.5 - P.lamp - 0.5), k = 1 - t * 0.5;
+        if (d <= 1 && y % 3 !== 2) c = mix(C('#ffe2a0'), C('#c88a4c'), t);
+        else if (d <= 4 && bay(x, y) < (1 - d / 5) * k) c = mix(c, C('#b07848'), 0.55);
       }
-      if (P.bridge && BULBS.some(([bx]) => bx === x) && y % 2 === 0 && dy < 0.6) c = C('#a07048');
+      if (P.bridge && BULBS.some(([bx]) => Math.abs(bx - x) < 1) && y % 2 === 0 && dy < 0.6) c = C('#b07c4c');
       px(x, y, c, 1);
       PM[y * W + x] = 1;
       SPEC[y * W + x] = 0;
@@ -1892,8 +1966,12 @@ for (let j = 0; j < SKN; j++) {
   c = mix(c, C('#3a4480'), halo * 0.55);
   SKR[j] = c[0]; SKG[j] = c[1]; SKBl[j] = c[2];
   if (d < MOON.r) {
-    const crater = h2(x, y) < 0.18 || (x - MOON.x) + (y - MOON.y) > 5;
-    const mc = crater ? C('#b8c2e8') : C('#e4eaff');
+    // a crisp disc: bright limb on the upper right, a soft shaded edge lower left, and a few fixed maria
+    const u = x + 0.5 - MOON.x, v = y + 0.5 - MOON.y;
+    const maria = Math.hypot(u + 2, v + 1) < 2.1 || Math.hypot(u - 2.2, v - 2.4) < 1.6 || Math.hypot(u - 0.5, v + 3.6) < 1.1;
+    const shade = u + v * 0.8 < -0.4 && d > MOON.r - 1.6;
+    const rim = d > MOON.r - 1.1 && u - v > 0;
+    const mc = rim ? C('#ffffff') : shade ? C('#a8b2dc') : maria ? C('#c4cdee') : C('#eef2ff');
     SKMD[j] = (mc[0] << 16) | (mc[1] << 8) | mc[2];
   }
 }
@@ -2094,8 +2172,10 @@ function drawSky(t) {
   for (let j = 0; j < SKN; j++) {
     const x = SKX[j];
     if (x < VX0 || x > VX1) continue;
-    const y = SKY[j], row = y * CW;
-    const n = ((CT[row + ((x - o1) & 1023)] - 0.5) * w1 + (CT[row + ((x - o2) & 1023)] - 0.5) * w2) * nrm + 0.5;
+    const y = SKY[j], u1 = (x - o1) & 1023, u2 = (x - o2) & 1023;
+    // each cloud column samples a slightly different row, so the bank's underside billows instead of running ruler-straight
+    const r1 = CWARP[u1] + y, r2 = CWARP[u2] + y;
+    const n = ((CT[(r1 < 0 ? 0 : r1 >= CH ? CH - 1 : r1) * CW + u1] - 0.5) * w1 + (CT[(r2 < 0 ? 0 : r2 >= CH ? CH - 1 : r2) * CW + u2] - 0.5) * w2) * nrm + 0.5;
     let lv = Math.floor((n - CLOUD_THR[y]) * 9 + SKB[j]);
     lv = lv < 0 ? 0 : lv > 4 ? 4 : lv;
     let r, g, b;
@@ -2105,8 +2185,8 @@ function drawSky(t) {
       r = CCOL[o] + mg * 80; g = CCOL[o + 1] + mg * 92; b = CCOL[o + 2] + mg * 120;
     }
     const md = SKMD[j];
-    if (md >= 0 && lv < 3) {
-      const a = lv === 0 ? 1 : lv === 1 ? 0.6 : 0.22;
+    if (md >= 0 && lv < 4) {
+      const a = lv === 0 ? 1 : lv === 1 ? 0.85 : lv === 2 ? 0.55 : 0.25;
       r += ((md >> 16) - r) * a; g += (((md >> 8) & 255) - g) * a; b += ((md & 255) - b) * a;
     }
     const i = SKP[j] << 2;
@@ -2118,23 +2198,27 @@ function drawSky(t) {
 const WBR = [], WBG = [], WBB = [];
 for (let y = WL; y < NQ; y++) { const c = mix(C('#111a36'), C('#0a0f22'), (y - WL) / (NQ - WL)); WBR.push(c[0]); WBG.push(c[1]); WBB.push(c[2]); }
 function drawWater(t) {
+  // Night canal: the reflection breaks into horizontal slivers that slide sideways together, with dark ripple troughs.
+  // Offsets change slowly along x, so lit windows and signs stretch into streaks instead of scattering into speckle.
   const pA = TAU * 38 * t / LOOP, pB = TAU * 23 * t / LOOP, pC = TAU * 17 * t / LOOP;
   for (let y = WL; y < NQ; y++) {
-    const dy = y - WL, dep = dy / (NQ - WL), amp = 0.5 + dep * 3.4, srcBase = WL - 1 - dy * 1.12;
-    const refl = 0.64 - dep * 0.22, rowPh = y * 0.93 + pA, vj = 0.4 + dep * 1.6;
-    const wr = WBR[dy], wg = WBG[dy], wb = WBB[dy];
+    const dy = y - WL, dep = dy / (NQ - WL), amp = 0.6 + dep * 3.6, srcBase = WL - 1 - dy * 1.12;
+    const refl = 0.6 - dep * 0.2, rowPh = y * 2.39 + pA;
+    let sy = Math.round(srcBase + SIN(y * 0.61 - pB) * (0.3 + dep * 1.2));
+    sy = sy > WL - 1 ? WL - 1 : sy < 0 ? 0 : sy;
+    const srow = sy * W, wr = WBR[dy], wg = WBG[dy], wb = WBB[dy];
     for (let x = VX0; x <= VX1; x++) {
-      const wob = SIN(x * 0.043 + pB + y * 0.21);
-      let sx = x + Math.round(amp * SIN(rowPh + wob * 1.8));
+      const wob = SIN(x * 0.011 + pB + y * 0.37);
+      let sx = x + Math.round(amp * SIN(rowPh + wob * 0.9));
       sx = sx < 0 ? 0 : sx >= W ? W - 1 : sx;
-      let sy = Math.round(srcBase + SIN(x * 0.29 - pB + y * 0.61) * vj);
-      sy = sy > WL - 1 ? WL - 1 : sy < 0 ? 0 : sy;
-      const si = (sy * W + sx) << 2, r = F[si], g = F[si + 1], b = F[si + 2];
+      const si = (srow + sx) << 2, r = F[si], g = F[si + 1], b = F[si + 2];
       const lum = (r * 0.3 + g * 0.55 + b * 0.15) / 255;
-      let k = refl + lum * lum * 0.4;
-      if (dy > 3 && SIN(y * 1.7 - pC + SIN(x * 0.021 + pB) * 2.2) > 0.84) k *= 0.45;
-      const o = (y * W + x) << 2;
-      F[o] = wr + r * k * 0.86; F[o + 1] = wg + g * k * 0.9; F[o + 2] = wb + b * k;
+      let k = refl + lum * lum * 0.22;
+      if (dy > 2 && SIN(y * 1.7 - pC + SIN(x * 0.013 + pB) * 2.2) > 0.8) k *= 0.42;
+      else if (dy > 4 && lum > 0.35 && SIN(y * 2.3 + pC + x * 0.004) > 0.93) k *= 1.25;   // glints on bright streaks
+      // keep the reflection a little cooler and darker than what it mirrors
+      const o = (y * W + x) << 2, gray = (r + g + b) / 3;
+      F[o] = wr + (r * 0.82 + gray * 0.18) * k * 0.84; F[o + 1] = wg + (g * 0.85 + gray * 0.15) * k * 0.88; F[o + 2] = wb + (b * 0.9 + gray * 0.1) * k;
     }
   }
 }
@@ -2666,13 +2750,15 @@ const dbg = window.__diorama = {
   poke(sx, sy) { const h = hitTest(sx, sy); interact(h); return h && h.kind; },
   open: i => openProject(i), close: () => closeProject(),
 };
-const touchScreen = matchMedia('(pointer: coarse)');
+const touchScreen = matchMedia('(pointer: coarse)'), stillScene = matchMedia('(prefers-reduced-motion: reduce)');
 let lastDraw = -1e9;
 function frame(now) {
-  // behind an open card a phone redraws the canal at 15 fps, leaving the card itself smooth
-  if (OPEN >= 0 && touchScreen.matches && now - lastDraw < 1000 / 15) { requestAnimationFrame(frame); return; }
+  // behind an open card a phone redraws the canal at 15 fps, leaving the card itself smooth;
+  // with reduced motion the canal holds still and only redraws for highlights
+  const fps = stillScene.matches ? 8 : OPEN >= 0 && touchScreen.matches ? 15 : 0;
+  if (fps && now - lastDraw < 1000 / fps) { requestAnimationFrame(frame); return; }
   lastDraw = now;
-  const fz = dbg.freeze;
+  const fz = stillScene.matches && (dbg.freeze === null || dbg.freeze === undefined) ? 14 : dbg.freeze;
   const t = fz !== null && fz !== undefined ? ((fz % LOOP) + LOOP) % LOOP : (((now - t0) / 1000 * SPEED) % LOOP + LOOP) % LOOP;
   const a = performance.now();
   NOW = now / 1000; LAST_T = t;
@@ -2705,20 +2791,24 @@ let HOVER = -1, OPEN = -1;
 function drawHouseFocus() {
   const hi = OPEN >= 0 ? OPEN : HOVER;
   if (hi < 0) return;
-  const hp = HOUSE_PIX[hi], a = OPEN >= 0 ? 0.8 : 0.5 + 0.25 * Math.sin(NOW * 4);
+  const hp = HOUSE_PIX[hi], a = OPEN >= 0 ? 0.8 : stillScene.matches ? 0.7 : 0.5 + 0.25 * Math.sin(NOW * 4);
   for (const i of hp.body) { F[i] = F[i] * 1.08 + 6; F[i + 1] = F[i + 1] * 1.08 + 4; F[i + 2] = F[i + 2] * 1.04; }
   for (const i of hp.edge) { F[i] += (255 - F[i]) * a; F[i + 1] += (205 - F[i + 1]) * a; F[i + 2] += (120 - F[i + 2]) * a; }
 }
 // one label per building, always shown; the highlighted building's label pops
 const labelsEl = document.getElementById('pf-labels');
 const LABELS = HOUSE_PIX.map((hp, i) => {
-  const lb = document.createElement('div');
-  lb.className = 'pf-label';
+  const lb = document.createElement('button');
+  lb.type = 'button'; lb.className = 'pf-label';
   const [k, t] = i === BOAT_I ? ['About me', 'Professional'] : i === KIWI_I ? ['About me', 'Personal'] : i === TOWER_I ? ['Contact', ''] : ['No. ' + PROJ[i].no, PROJ[i].label];
   lb.innerHTML = '<b></b>'; lb.firstChild.textContent = k;
   if (t) lb.appendChild(document.createTextNode(t));
   lb.dataset.hi = i;
+  lb.setAttribute('aria-label', (t ? k + ' ' + t : k) + ', open card');
   lb.addEventListener('click', () => openProject(i));
+  // keyboard: tabbing onto a label lights its building and walks the canal to it
+  lb.addEventListener('focus', () => { hoverHouse(i); if (canPan() && OPEN < 0) panTo(panToScene(hp.cx), 300); });
+  lb.addEventListener('blur', () => { if (HOVER === i) hoverHouse(-1); });
   labelsEl.appendChild(lb);
   return lb;
 });
@@ -2726,6 +2816,9 @@ const LABELS = HOUSE_PIX.map((hp, i) => {
 let LABEL_SIZE = null;
 function measureLabels() {
   if (labelsEl.hidden) return false;   // an open card hides the labels; measure once they are back
+  // labels grow with the scene's pixels, so they stay in proportion from a phone to a 4K screen
+  const scale = DH / H / (window.devicePixelRatio || 1);
+  document.documentElement.style.setProperty('--pf-lbl', clamp(Math.round(scale * 4.4), 9, 16) + 'px');
   const was = LABELS.map(lb => lb.hidden);
   LABELS.forEach(lb => { lb.hidden = false; });
   LABEL_SIZE = LABELS.map(lb => [lb.offsetWidth, lb.offsetHeight]);
@@ -2858,7 +2951,8 @@ function fillContact() {
   $('pf-c-title').textContent = c.title; $('pf-c-tagline').textContent = c.tagline;
   const email = c.rows.find(r => r[2] && r[2].startsWith('mailto:'));
   $('pf-c-rows').replaceChildren(...c.rows.map(([label, value, href]) => {
-    const li = el('li'), v = href && href !== '#' ? Object.assign(el('a', 'val', value), { href }) : el('span', 'val' + (href === '#' ? ' todo' : ''), value);
+    const li = el('li'), v = href && href !== '#' ? Object.assign(el('a', 'val'), { href }) : el('span', 'val' + (href === '#' ? ' todo' : ''));
+    value.split(/(?<=[@/])/).forEach((part, k) => { if (k) v.append(el('wbr')); v.append(part); });   // long addresses wrap after @ or /, not mid-word
     if (v.tagName === 'A' && !href.startsWith('mailto:')) { v.target = '_blank'; v.rel = 'noopener'; }
     li.append(el('span', 'key', label), v);
     if (href && href.startsWith('mailto:')) {
@@ -2923,12 +3017,14 @@ function openProject(hi) {
 }
 function closeProject() {
   if (OPEN < 0) return;
+  const was = OPEN;
   OPEN = -1; HOVER = -1; syncLights();
   pf.hidden = true; labelsEl.hidden = false;
   placeLabels();   // the card may have panned the canal, and sizes may still need measuring
   setRoute(-1);
   panArrows();
-  view.focus?.();
+  const lb = LABELS[was];   // hand focus back to the building's label, so keyboard users carry on from where they were
+  if (lb && !lb.hidden) lb.focus({ preventScroll: true });
 }
 pf.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeProject(); });
 const stepCard = d => openProject(isAbout(OPEN) ? aboutStep(OPEN, d) : OPEN + d);   // next/previous card in the open card's group
@@ -3098,7 +3194,13 @@ addEventListener('keydown', e => {
 });
 document.addEventListener('fullscreenchange', () => hint.classList.remove('show'));
 placeLabels(); document.fonts?.ready.then(() => { LABEL_SIZE = null; placeLabels(); });
-if (matchMedia('(pointer: coarse)').matches || canPan()) hint.textContent = 'Swipe to walk along the canal · Tap a building to open it';
+// the hint says what this screen can do: touch, a mouse with canal to pan, or a mouse with the whole canal in view
+function updateHint() {
+  hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Swipe to walk along the canal · Tap a building to open it'
+    : canPan() ? 'Drag or use ← → to walk along the canal · Click a house to open it · L lights · R rain'
+    : 'Click a house to open its project · Shift-click windows · L lights · R rain · F fullscreen';
+}
+updateHint(); addEventListener('resize', updateHint);
 panArrows();
 followRoute(); setRoute(OPEN, true);   // open a linked card and tidy ?p= / #slug into the clean address
 wake();
