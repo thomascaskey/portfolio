@@ -43,23 +43,30 @@
     [
       "Nov 2023 to now",
       "Lead Software Engineer",
-      "Goodnotes, Education"
+      "Goodnotes, Education",
+      "I own and build new features end to end for the Education team, fully in SwiftUI, working remotely with developers, product and designers. I have also helped teammates bring AI workflows into their daily work."
     ],
     [
       "Sep 2021 to Sep 2023",
       "Mobile Tech Lead",
-      "Sharesies"
+      "Sharesies",
+      "I joined at the beginning of Sharesies' mobile journey and owned the iOS platform: building the team, setting the roadmap and choosing our practices. We built in SwiftUI with an easy to understand, modular structure."
     ],
     [
       "Nov 2012 to Sep 2021",
-      "Developer, then Tech Lead from 2020",
-      "Alphero"
+      "Developer, then Tech Lead",
+      "Alphero",
+      "I built iOS apps for RNZ, 2degrees, TVNZ and The Co-operative Bank, plus Drive Go for Waka Kotahi, and became Tech Lead in 2020. The work on 2degrees, TVNZ and Drive Go won Best Awards."
     ]
   ],
   "links": [
     [
       "Email me",
       "mailto:thomasdbcaskey@gmail.com"
+    ],
+    [
+      "LinkedIn",
+      "https://www.linkedin.com/in/thomascaskey"
     ]
   ],
   "accent": "#ffc46a"
