@@ -55,15 +55,15 @@
     "screens": [
       [
         "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/ef/de/28/efde2863-7929-9554-91b3-54debc891672/pr_source.jpg/460x996bb.webp",
-        "RNZ app: live radio from RNZ National, Pacific and Concert"
+        "RNZ app: breaking news alerts and live coverage"
       ],
       [
         "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/ac/db/d8/acdbd81c-30d9-3348-1e9b-c8d603cb8cc1/pr_source.jpg/460x996bb.webp",
-        "RNZ app: the ad-free news feed"
+        "RNZ app: live radio from RNZ National, Pacific and Concert"
       ],
       [
         "https://is1-ssl.mzstatic.com/image/thumb/Purple125/v4/9b/b8/88/9bb888af-d75c-3fb3-9b52-a87a3a36de2f/pr_source.jpg/460x996bb.webp",
-        "RNZ app: saved favourites, play queue and downloads in My RNZ"
+        "RNZ app: the ad-free news feed"
       ]
     ],
     "stack": [
