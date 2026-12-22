@@ -85,7 +85,7 @@
   @media (max-width: 760px) { .pf-label { padding: 4px 5px 3px; } }
   @media (prefers-reduced-motion: reduce) { .pf-label { transition: none; } }
 
-  .pf { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; cursor: auto;
+  .pf { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; cursor: auto;
     padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
   .pf[hidden] { display: none; }
   .pf-scrim { position: absolute; inset: 0; background: rgba(4, 5, 12, .62); animation: pf-fade .25s steps(4) both; }
@@ -262,6 +262,19 @@
     .pf[data-mode="personal"] .pf-scene, .pf[data-mode="contact"] .pf-scene { height: 200px; }
     .pf-nav { padding: 10px 6px; gap: 4px; }
     .pf-nav button { white-space: nowrap; font-size: 13px; padding: 6px 4px; }
+  }
+  /* small phones: polaroids shrink their border and caption so the words stay on the card */
+  @media (max-width: 430px) {
+    .pf-photos { gap: 10px; }
+    .pf-photo { padding: 5px 5px 7px; }
+    .pf-photo figcaption { margin-top: 6px; font-size: 11px; hyphens: auto; overflow-wrap: break-word; }
+  }
+  /* the narrowest phones (folded, 280–359px): the card's arrows drop their names so nothing spills past the edge */
+  @media (max-width: 359px) {
+    .pf-nav .lbl, .pf:not([data-mode="project"]) .pf-nav .lbl, .pf[data-mode="about"] .pf-nav .lbl { display: none; }
+    .pf-body { padding: 18px 16px 14px; }
+    .pf-title { font-size: 24px; }
+    .pf-contact-list li { gap: 8px; }
   }
   /* short screens (a phone on its side): keep the house beside the text so the text gets the height */
   @media (max-height: 500px) {
@@ -2818,7 +2831,7 @@ function measureLabels() {
   if (labelsEl.hidden) return false;   // an open card hides the labels; measure once they are back
   // labels grow with the scene's pixels, so they stay in proportion from a phone to a 4K screen
   const scale = DH / H / (window.devicePixelRatio || 1);
-  document.documentElement.style.setProperty('--pf-lbl', clamp(Math.round(scale * 4.4), 9, 16) + 'px');
+  document.documentElement.style.setProperty('--pf-lbl', clamp(Math.round(scale * 4.4), 9, 20) + 'px');
   const was = LABELS.map(lb => lb.hidden);
   LABELS.forEach(lb => { lb.hidden = false; });
   LABEL_SIZE = LABELS.map(lb => [lb.offsetWidth, lb.offsetHeight]);
