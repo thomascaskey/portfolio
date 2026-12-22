@@ -10,6 +10,7 @@ This is Thomas Caskey's static portfolio: an interactive pixel-art Amsterdam can
 - `data/about.json` contains the professional About Me content shown by the houseboat.
 - `data/personal.json` contains the personal About Me content shown by the kiwi statue.
 - `data/contact.json` contains the contact content shown by the clock tower.
+- `share.png` is the link preview picture; `og:image` in `index.html` points to it by its full address.
 - `README.md` documents content fields, local previews, and deployment behavior.
 
 ## Content changes
