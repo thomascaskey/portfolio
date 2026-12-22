@@ -48,7 +48,7 @@
     opacity: 0; transition: opacity .6s; pointer-events: none;
   }
   #hint.show { opacity: 1; }
-  @media (max-width: 760px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); } }
+  @media (max-width: 1000px) { #hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; bottom: calc(18px + env(safe-area-inset-bottom)); } }
   /* narrow screens: arrows at the edges while there is more canal to see that way */
   .pan-btn {
     position: fixed; top: 50%; z-index: 4; width: 34px; height: 44px; margin-top: -22px; border: 0; padding: 0; cursor: pointer;
@@ -59,25 +59,9 @@
   .pan-btn.off { opacity: 0; pointer-events: none; }
   #pan-l { left: calc(8px + env(safe-area-inset-left)); } #pan-r { right: calc(8px + env(safe-area-inset-right)); }
 
-  /* season switcher: one button per season in the corner; the hint moves above it where the two would meet */
-  #seasons {
-    position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 4; display: flex;
-    background: rgba(8, 10, 24, .82); box-shadow: 0 0 0 2px #3d4579;
-  }
-  #seasons[hidden] { display: none; }
-  #seasons button {
-    display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 38px; height: 38px; padding: 0 11px; border: 0; margin: 0; cursor: pointer;
-    font: 600 13px/1 var(--pf-pixel); letter-spacing: .04em; color: #a9b0d2; background: none; -webkit-tap-highlight-color: transparent;
-  }
-  #seasons button + button { box-shadow: -2px 0 0 #3d4579; }
-  #seasons button:hover { color: #fff2c4; }
-  #seasons button[aria-pressed="true"] { color: #fff2c4; background: #2b3266; }
-  #seasons button:focus-visible { outline: 2px solid var(--pf-amber-hi); outline-offset: 2px; z-index: 1; }
-  #seasons svg { width: 18px; height: 18px; flex: none; }
-  @media (max-width: 1100px) { #hint { bottom: calc(72px + env(safe-area-inset-bottom)); } }
-  @media (max-height: 500px) and (pointer: coarse) { #hint { bottom: calc(18px + env(safe-area-inset-bottom)); } }   /* the short touch hint fits beside it */
-  @media (max-width: 760px), (max-height: 500px) { #seasons { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); } #seasons span { display: none; } }
-  @media (pointer: coarse) { #seasons button { min-width: 44px; height: 44px; } }
+  /* the moon changes the season: the canvas takes the clicks, this unseen button is for the keyboard and screen readers */
+  #moon { position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+  #moon[hidden] { display: none; }
   /* repainting the canal for another season happens behind a quick fade */
   #view { transition: opacity .22s steps(5); }
   #view.turning { opacity: 0; }
@@ -345,7 +329,7 @@
 <noscript><p id="noscript">This portfolio is an interactive canal scene that needs JavaScript. Turn it on to walk along the canal.</p></noscript>
 <div id="hint">Click a house to open its project · Shift-click windows · L lights · R rain · F fullscreen</div>
 <div id="pf-labels"></div>
-<div id="seasons" role="group" aria-label="Season"></div>
+<button type="button" id="moon"></button>
 <button class="pan-btn" id="pan-l" aria-label="Look left along the canal" hidden>&lsaquo;</button>
 <button class="pan-btn" id="pan-r" aria-label="Look right along the canal" hidden>&rsaquo;</button>
 <div id="pf" class="pf" hidden role="dialog" aria-modal="true" aria-labelledby="pf-title">
@@ -540,14 +524,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ---------- seasons: what changes in the scene through the year ----------
-   icon: a colour and 9x9 pixels for the switcher; levels: names for the R key's settings; density: how heavily it
+   levels: names for the R key's settings; density: how heavily it
    rains or snows, against autumn; clouds: added to the cloud threshold, so higher means a clearer sky; boxes: share of
    lower windows with a flower box; ramps: foliage colours, dark to light (four hues); rims: their moonlit edges */
 const DEFAULT_SEASON = 'autumn';
 const ramps = list => list.map(r => r.map(C));
 const SEASONS = {
   autumn: {
-    name: 'Autumn', icon: ['#f79a3c', '....#....', '...###...', '.#.###.#.', '#########', '.#######.', '..#####..', '...###...', '....#....', '....#....'], levels: ['Rain', 'Heavy rain', 'Drizzle', 'Rain off'], density: 1, clouds: 0, boxes: 0.26,
+    name: 'Autumn', levels: ['Rain', 'Heavy rain', 'Drizzle', 'Rain off'], density: 1, clouds: 0, boxes: 0.26,
     ramps: ramps([
       ['#1c1022', '#351828', '#5e2630', '#9a3f2e', '#d46a2e', '#f79a3c'],   // orange
       ['#1a0e20', '#321426', '#561c2c', '#86282c', '#b83a2e', '#e8603a'],   // red
@@ -559,7 +543,7 @@ const SEASONS = {
     cloudTop: ['#172046', '#222a58', '#2e3668', '#3d4579'].map(C), cloudLow: ['#2e2858', '#3a3264', '#463c70', '#54487c'].map(C),
   },
   winter: {
-    name: 'Winter', icon: ['#cfe0ff', '....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....'], levels: ['Snow', 'Heavy snow', 'Light snow', 'Snow off'], density: 1, clouds: 0.01, boxes: 0.4, snow: true,
+    name: 'Winter', levels: ['Snow', 'Heavy snow', 'Light snow', 'Snow off'], density: 1, clouds: 0.01, boxes: 0.4, snow: true,
     fall: ['#3a4470', '#5a689a', '#8290c0', '#aebbe2', '#dbe4fb', '#ffffff'].map(C),   // clumps shaken off the branches
     ramps: ramps([   // evergreens
       ['#0a1418', '#102226', '#183630', '#24503e', '#3c7050', '#6c9a70'],
@@ -572,7 +556,7 @@ const SEASONS = {
     cloudTop: ['#1e2850', '#2a3562', '#384474', '#4a5686'].map(C), cloudLow: ['#38426e', '#44507c', '#525e8a', '#626e9a'].map(C),
   },
   spring: {
-    name: 'Spring', icon: ['#ff8fb4', '.#..#..#.', '.##.#.##.', '.#######.', '.#######.', '..#####..', '....#....', '#...#...#', '##..#..##', '..#####..'], levels: ['Spring shower', 'Heavy shower', 'Drizzle', 'Rain off'], density: 0.4, clouds: 0.09, boxes: 0.75, petals: true,
+    name: 'Spring', levels: ['Spring shower', 'Heavy shower', 'Drizzle', 'Rain off'], density: 0.4, clouds: 0.09, boxes: 0.75, petals: true,
     ramps: ramps([
       ['#20122a', '#47223f', '#7c3a5c', '#b65c80', '#e68ca8', '#ffc4d0'],   // cherry blossom
       ['#221a32', '#4a3450', '#82607c', '#ba8ea6', '#e6bccc', '#fff0f2'],   // pale blossom
@@ -703,7 +687,8 @@ function skyBase(x, y) {
     if (y < y1 || k === SKY_AT.length - 2) return bay(x, y) < (y - y0) / (y1 - y0) ? c1 : c0;
   }
 }
-const MOON = { x: 434, y: 34, r: 7.5 };
+const MOON = { x: 434, y: 34, r: 7.5 };   // clicking it changes the season
+let MOON_PIX = [], MOON_HOT = false;      // [byte index, strength] of the ring around it, drawn while it is hovered or focused
 const CW = 1024, CH = 232, CLOUD_V = 3.2;
 const CT = new Float32Array(CW * CH);
 (function buildClouds() {
@@ -2370,11 +2355,13 @@ function buildSky() {
   SKP = new Int32Array(skyIdx); SKX = new Int16Array(SKN); SKY = new Int16Array(SKN); SKB = new Float32Array(SKN);
   SKR = new Uint8Array(SKN); SKG = new Uint8Array(SKN); SKBl = new Uint8Array(SKN); SKM = new Float32Array(SKN);
   SKMD = new Int32Array(SKN).fill(-1);
+  MOON_PIX = [];
   for (let j = 0; j < SKN; j++) {
     const p = SKP[j], x = p % W, y = (p / W) | 0;
     SKX[j] = x; SKY[j] = y; SKB[j] = bay(x, y);
     const d = Math.hypot(x + 0.5 - MOON.x, y + 0.5 - MOON.y);
     const mg = Math.pow(Math.max(0, 1 - d / 70), 2);
+    if (d >= MOON.r + 1 && d < MOON.r + 9) MOON_PIX.push([p << 2, d < MOON.r + 2.2 ? 0.9 : 0.3 * (1 - (d - MOON.r) / 9)]);
     SKM[j] = mg;
     let c = skyBase(x, y);
     const halo = Math.floor(mg * 5 + SKB[j]) / 5;
@@ -3086,6 +3073,9 @@ function hitTest(sx, sy) {
     return { kind: 'house', hi, win };
   }
   if (y >= WL && y < NQ) return { kind: 'water', x, y };
+  // at least a fingertip (44 css px) across, however small the scene is drawn
+  const reach = Math.max(MOON.r + 4, 22 * (window.devicePixelRatio || 1) * W / DW);
+  if (Math.hypot(sx - MOON.x, sy - MOON.y) < reach) return { kind: 'moon' };
   return null;
 }
 function interact(hit, e) {
@@ -3096,6 +3086,7 @@ function interact(hit, e) {
   } else if (hit.kind === 'boat') openProject(BOAT_I);
   else if (hit.kind === 'tower') openProject(TOWER_I);
   else if (hit.kind === 'kiwi') openProject(KIWI_I);
+  else if (hit.kind === 'moon') nextSeason();
   else if (hit.kind === 'tree') shakeTree(hit.x, hit.y, hit.near);
   else addRipple(hit.x, hit.y, hit.kind === 'puddle');
 }
@@ -3180,6 +3171,14 @@ function resize() {
   DX = DW > cw ? Math.round((cw - DW) * PAN) : Math.floor((cw - DW) / 2); DY = Math.floor((ch - DH) / 2);
   vctx.imageSmoothingEnabled = false;
   vctx.fillStyle = '#05060c'; vctx.fillRect(0, 0, cw, ch);
+  placeMoon(Math.max(0, -DY / s));
+}
+// a wide, short screen crops the top of the sky: hang the moon lower, in the gap beside the clock tower, so it stays in reach
+function placeMoon(cropped) {
+  const y = cropped > 6 ? Math.min(110, Math.round(cropped) + 16) : 34, x = cropped > 6 ? 474 : 434;
+  if (x === MOON.x && y === MOON.y) return;
+  MOON.x = x; MOON.y = y;
+  buildSky();
 }
 addEventListener('resize', resize);
 resize();
@@ -3236,6 +3235,7 @@ const PROJ = PORTFOLIO.map((d, i) => ({
 let HOVER = -1, OPEN = -1;
 function drawHouseFocus() {
   const hi = OPEN >= 0 ? OPEN : HOVER;
+  if (MOON_HOT && OPEN < 0) for (const [i, a] of MOON_PIX) { F[i] += (255 - F[i]) * a; F[i + 1] += (226 - F[i + 1]) * a; F[i + 2] += (160 - F[i + 2]) * a; }
   if (hi < 0) return;
   const hp = HOUSE_PIX[hi], a = OPEN >= 0 ? 0.8 : stillScene.matches ? 0.7 : 0.5 + 0.25 * Math.sin(NOW * 4);
   for (const i of hp.body) { F[i] = F[i] * 1.08 + 6; F[i + 1] = F[i + 1] * 1.08 + 4; F[i + 2] = F[i + 2] * 1.04; }
@@ -3274,6 +3274,7 @@ function measureLabels() {
 function placeLabels() {
   if (!LABEL_SIZE && !measureLabels()) return;
   const dpr = window.devicePixelRatio || 1, boxes = [];
+  moonBtn.style.left = (DX + MOON.x / W * DW) / dpr + 'px'; moonBtn.style.top = (DY + MOON.y / H * DH) / dpr + 'px';
   LABELS.forEach((lb, i) => {
     const hp = HOUSE_PIX[i], [w, h] = LABEL_SIZE[i], x = (DX + hp.cx / W * DW) / dpr, y = (DY + (hp.top - 4) / H * DH) / dpr;
     const off = x < -30 || x > innerWidth + 30;   // building mostly cropped off this screen
@@ -3314,24 +3315,18 @@ function lightHouse(hi, on) {
   }
 }
 
-/* ---------- season switcher ---------- */
-const seasonsEl = document.getElementById('seasons');
-SEASON_KEYS.forEach(key => {
-  const { name, icon: [colour, ...rows] } = SEASONS[key], b = document.createElement('button');
-  const d = rows.map((row, y) => [...row].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('');
-  b.type = 'button'; b.dataset.season = key; b.title = name; b.setAttribute('aria-label', name);
-  b.innerHTML = `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="${colour}" d="${d}"/></svg><span></span>`;
-  b.lastChild.textContent = name;
-  b.addEventListener('click', () => setSeason(key));
-  seasonsEl.appendChild(b);
-});
-const markSeason = key => { for (const b of seasonsEl.children) b.setAttribute('aria-pressed', String(b.dataset.season === key)); };
-markSeason(seasonKey);
+/* ---------- seasons: each click on the moon turns to the next one ---------- */
+const moonBtn = document.getElementById('moon');
+const nameMoon = key => moonBtn.setAttribute('aria-label', 'Moon: change the season, now ' + SEASONS[key].name.toLowerCase());
+nameMoon(seasonKey);
+moonBtn.addEventListener('click', () => nextSeason());
+moonBtn.addEventListener('focus', () => { MOON_HOT = moonBtn.matches(':focus-visible'); if (canPan() && OPEN < 0) panTo(panToScene(MOON.x), 300); });
+moonBtn.addEventListener('blur', () => { MOON_HOT = false; });
 let wantSeason = seasonKey, turning = 0;
 function setSeason(key) {
   if (key === wantSeason) return;
   wantSeason = key;
-  markSeason(key); toast(SEASONS[key].name);
+  nameMoon(key); toast(SEASONS[key].name);
   try { localStorage.setItem('season', key); } catch (e) {}
   const url = new URL(location.href);   // a link that names a season keeps matching what is on screen
   if (url.searchParams.has('season')) { url.searchParams.set('season', key); history.replaceState(history.state, '', url); }
@@ -3498,7 +3493,7 @@ function openProject(hi) {
   }
   drawCardHouse();
   pf.querySelectorAll('.pf-body').forEach(b => { b.scrollTop = 0; });
-  labelsEl.hidden = seasonsEl.hidden = true; LABELS.forEach(lb => lb.classList.remove('hot')); hint.classList.remove('show');
+  labelsEl.hidden = moonBtn.hidden = true; LABELS.forEach(lb => lb.classList.remove('hot')); hint.classList.remove('show');
   if (first) {
     pf.hidden = false;
     startCardRain();
@@ -3513,7 +3508,7 @@ function closeProject() {
   if (OPEN < 0) return;
   const was = OPEN;
   OPEN = -1; HOVER = -1; syncLights();
-  pf.hidden = true; labelsEl.hidden = seasonsEl.hidden = false;
+  pf.hidden = true; labelsEl.hidden = moonBtn.hidden = false;
   placeLabels();   // the card may have panned the canal, and sizes may still need measuring
   setRoute(-1);
   panArrows();
@@ -3672,9 +3667,10 @@ addEventListener('mousemove', e => {
   if (lb) { hoverHouse(+lb.dataset.hi); return; }
   const hit = e.target === view ? hitAt(e) : null;
   document.body.classList.toggle('hot', !!hit);
+  MOON_HOT = hit?.kind === 'moon' && !touchScreen.matches;   // a tap would leave the ring behind
   hoverHouse(!hit ? -1 : hit.kind === 'house' ? hit.hi : hit.kind === 'boat' ? BOAT_I : hit.kind === 'tower' ? TOWER_I : hit.kind === 'kiwi' ? KIWI_I : -1);
 });
-view.addEventListener('mouseleave', () => hoverHouse(-1));
+view.addEventListener('mouseleave', () => { hoverHouse(-1); MOON_HOT = false; });
 view.addEventListener('click', e => { if (dragged) { dragged = false; return; } interact(hitAt(e), e); });
 view.addEventListener('dblclick', e => { if (!hitAt(e)) toggleFs(); });   // double-click empty sky/street for fullscreen
 addEventListener('keydown', e => {
@@ -3691,13 +3687,15 @@ document.addEventListener('fullscreenchange', () => hint.classList.remove('show'
 placeLabels(); document.fonts?.ready.then(() => { LABEL_SIZE = null; placeLabels(); });
 // the hint says what this screen can do: touch, a mouse with canal to pan, or a mouse with the whole canal in view
 function updateHint() {
-  const r = 'S season · L lights · R ' + (SEASON.snow ? 'snow' : 'rain');
-  hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Swipe to walk along the canal · Tap a building to open it'
-    : canPan() ? 'Drag or use ← → to walk along the canal · Click a house to open it · ' + r
-    : 'Click a house to open its project · Shift-click windows · ' + r + ' · F fullscreen';
+  const r = 'L lights · R ' + (SEASON.snow ? 'snow' : 'rain');
+  hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Swipe to walk along the canal · Tap a building to open it · Tap the moon to change season'
+    : canPan() ? 'Drag or use ← → to walk along the canal · Click a house to open it · Click the moon to change season · ' + r
+    : 'Click a house to open its project · Click the moon to change season · Shift-click windows · ' + r + ' · F fullscreen';
 }
 updateHint(); addEventListener('resize', updateHint);
 panArrows();
+// a phone starts just far enough along the canal to have the moon in view
+if (canPan()) setPan(Math.max(PAN, (view.width - (MOON.x + 14) / W * DW) / (view.width - DW)));
 followRoute(); setRoute(OPEN, true);   // open a linked card and tidy ?p= / #slug into the clean address
 wake();
 })();

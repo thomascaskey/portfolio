@@ -9,9 +9,9 @@ A portfolio of my work 📱 — an interactive pixel-art Amsterdam canal at nigh
 
 ## Seasons
 
-Visitors switch seasons with the buttons in the bottom left corner or the `S` key, and the browser remembers their choice. Add `?season=winter`, `?season=spring` or `?season=autumn` to any address to link to a season, such as `/sharesies?season=winter`.
+Visitors change the season by clicking the moon or pressing `S`, and the browser remembers their choice. Add `?season=winter`, `?season=spring` or `?season=autumn` to any address to link to a season, such as `/sharesies?season=winter`.
 
-First-time visitors see autumn. To change that, edit `DEFAULT_SEASON` in `index.html`. Each season's colours, sky, weather and switcher icon are in `SEASONS` in the same file.
+First-time visitors see autumn. To change that, edit `DEFAULT_SEASON` in `index.html`. Each season's colours, sky and weather are in `SEASONS` in the same file.
 
 ## Preview locally
 
