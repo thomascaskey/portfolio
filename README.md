@@ -5,6 +5,14 @@ A portfolio of my work 📱 — an interactive pixel-art Amsterdam canal at nigh
 - Six of the 8 canal houses open a project card, most with a shopfront for the app: RNZ record shop, 2degrees phone shop, TVNZ newsagent, Sharesies exchange (after the Beurs van Berlage) and the Goodnotes school past the bridge.
 - The houseboat is the professional About Me, the kiwi statue the personal one, and the clock tower has contact details.
 
+- The canal has three seasons: autumn rain, winter with snow and Christmas lights, and spring with tulips and blossom.
+
+## Seasons
+
+Visitors change the season by clicking the moon or pressing `S`, and the browser remembers their choice. Add `?season=winter`, `?season=spring` or `?season=autumn` to any address to link to a season, such as `/sharesies?season=winter`.
+
+First-time visitors see autumn. To change that, edit `DEFAULT_SEASON` in `index.html`. Each season's colours, sky and weather are in `SEASONS` in the same file.
+
 ## Preview locally
 
 Serve this directory with an HTTP server, for example:
