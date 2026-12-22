@@ -28,7 +28,7 @@ List formats:
 | --- | --- |
 | `bio`, `stack`, `skills`, `interests` | Strings |
 | `facts` | `["Label", "Value"]` |
-| `experience` | `["Date range", "Role", "Company"]` |
+| `experience` | `["Date range", "Role", "Company", "Details"]` (details optional) |
 | `photos` | `["Image path or URL", "Caption"]` |
 | `links` | `["Button label", "URL"]` |
 | Contact `rows` | `["Label", "Visible text", "Link"]` |

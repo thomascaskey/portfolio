@@ -53,7 +53,7 @@ This is a fragment to copy into a project object, not a complete JSON file.
 - `bio`: an array of paragraph strings.
 - `facts`: `["Label", "Value"]` pairs.
 - `skills` / `interests`: arrays of strings.
-- `experience`: `["Date range", "Role", "Company"]` entries.
+- `experience`: `["Date range", "Role", "Company", "Details"]` entries, newest first. The details text is optional.
 - `photos`: `["Image URL or path", "Caption"]` pairs. An empty image path keeps a placeholder frame. Local paths, such as `photos/amsterdam.jpg`, are relative to the page directory; add the image there too.
 - `links`: `["Button label", "URL"]` pairs.
 - `placeholder`: set to `false` to hide the editing reminder (optional for professional About Me).
